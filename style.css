@@ -103,3 +103,8 @@ section p{margin:0;text-align:center;color:var(--dim);text-wrap:balance}
 @keyframes li{0%,35%{transform:none;opacity:1}75%{transform:translateX(-70px) rotate(-14deg);opacity:0}76%{transform:none;opacity:0}100%{opacity:1}}
 #aGo{position:sticky;bottom:0;z-index:1}
 .jagd #bins{display:none}.jagd #hint{bottom:auto;top:36%;font-size:24px;line-height:1.200}.jagd #time u{background:var(--c3)}
+.wide small{display:block;font-size:14px;font-weight:500;color:var(--dim)}.auf{color:#7fe6c8}.ab{color:#ff9c94}.lit .auf{color:#1d6b55}
+#liga{list-style:none;margin:0;padding:0;display:grid;gap:5px}#liga li{display:flex;align-items:center;gap:10px;background:#43231b;border-radius:14px;padding:9px 14px;font-size:16px;line-height:1.300}
+#liga i{font-style:normal;font-weight:900;min-width:38px;color:var(--c3);font-variant-numeric:tabular-nums}#liga b{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#liga span{font-variant-numeric:tabular-nums;color:var(--dim)}
+#liga .du{background:var(--ink);color:#3a1410}#liga .du i,#liga .du span{color:#9a2a1c}#liga .luecke{background:none;justify-content:center;padding:0;color:var(--dim)}
+#sheet header{position:sticky;top:0;z-index:2;background:#1c0d09;box-shadow:0 0 0 12px #1c0d09,0 -40px 0 12px #1c0d09}.lit small{color:#6d3a30}

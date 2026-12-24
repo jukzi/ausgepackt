@@ -17,6 +17,10 @@ Wer ein Päckchen von Oma wegwirft, muss durch den Hausflur flüchten: zur Seite
 
 Zwischen den Geschenken stecken 42 echte Stücke der Weltgeschichte mit 362 Fakten. Jeder Fund legt neue Fakten frei, gelesen wird in Ruhe außerhalb des Laufs. Die Fakten sind selbst formuliert und mit den verlinkten Wikipedia-Artikeln abgeglichen (`fund.js`).
 
+## Rangliste
+
+Die 8.411 Mitspieler sind KI-Mitspieler: Namen und Punkte entstehen im Browser (`rang.js`), es werden keine Daten übertragen. Sie sammeln nach der Uhr weiter, auch zwischen zwei Besuchen.
+
 ## Technik
 
 Reines HTML, CSS und JavaScript ohne Build-Schritt. Zum lokalen Starten genügt `python3 -m http.server` in diesem Ordner. Der Spielstand liegt nur im Browser, die Seite lädt nichts von anderen Anbietern.

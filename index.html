@@ -49,6 +49,7 @@
     <div id="menu" hidden>
       <button id="play" class="big"><b>Auspacken</b><span id="best"></span></button>
       <button id="daily" class="wide"></button>
+      <button id="hRang" class="wide" data-go="rang"></button>
       <nav><button data-go="kammer"><b>Wunderkammer</b><span id="nF"></span></button><button data-go="album"><b>Sammlung</b><span id="nA"></span></button><button data-go="shop"><b>Werkbank</b><span id="nS"></span></button><button data-go="quests"><b>Aufträge</b><span id="nQ"></span></button></nav>
     </div>
   </section>
@@ -60,11 +61,12 @@
     <p>Sei schnell, die Zeit läuft mit. Nach drei Fehlern ist Schluss.</p><button id="aGo" class="big"><b>Los geht’s</b></button></section>
   <section id="perks" class="dim" hidden><h2>Such dir etwas aus</h2><p id="pInfo"></p><div id="pList"></div><div id="pF" class="fakt" hidden></div></section>
   <section id="pause" class="dim" hidden><h2>Pause</h2><button id="res" class="big"><b>Weiter</b></button><button id="quit" class="wide">Lauf beenden</button></section>
-  <section id="end" class="dim" hidden><p id="eT"></p><h2 id="eS"></h2><p id="eB"></p><button id="eF" class="fakt" hidden></button><div id="eNew"></div><div id="eQ"></div><button id="again" class="big"><b>Noch ein Lauf</b></button><button id="eShop" class="wide" data-go="shop"></button><button id="toHome" class="wide">Zum Start</button></section>
+  <section id="end" class="dim" hidden><p id="eT"></p><h2 id="eS"></h2><p id="eB"></p><button id="eR" class="wide" data-go="rang"></button><button id="eF" class="fakt" hidden></button><div id="eNew"></div><div id="eQ"></div><button id="again" class="big"><b>Noch ein Lauf</b></button><button id="eShop" class="wide" data-go="shop"></button><button id="toHome" class="wide">Zum Start</button></section>
   <section id="sheet" class="dim" hidden><header><h2 id="shT"></h2><button id="shX" class="ic" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="shB"></div></section>
 </main>
 <script src="daten.js"></script>
 <script src="fund.js"></script>
+<script src="rang.js"></script>
 <script src="licht.js"></script>
 <script src="ton.js"></script>
 <script src="spiel.js"></script>
