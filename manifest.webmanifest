@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Ausgepackt",
+  "short_name": "Ausgepackt",
+  "description": "Geschenke aufreißen, Tolles behalten, Unnützes umtauschen.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "portrait",
+  "background_color": "#160b08",
+  "theme_color": "#160b08",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
