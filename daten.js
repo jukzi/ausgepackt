@@ -7,7 +7,8 @@ const DING = [
   ['kohle', 0, 0, 'Kohle', 'Leider nicht die gute Sorte'], ['ziegel', 0, 0, 'Ziegelstein', 'Es ist wirklich nur ein Ziegelstein'], ['klopapier', 0, 0, 'Klopapier', 'Einlagig, angebrochen'], ['klobuerste', 0, 1, 'Klobürste', 'Leicht gebraucht'], ['konserve', 0, 0, 'Dose Erbsen', 'Sehr fein, Jahrgang 1997'], ['batterien', 0, 0, 'Leere Batterien', 'Das Spielzeug fehlt auch'], ['gluehbirne', 0, 1, 'Durchgebrannte Birne', 'Ging gestern noch'], ['schwamm', 0, 0, 'Spülschwamm', 'Hat schon viel erlebt'], ['buegel', 0, 0, 'Drahtbügel', 'Aus der Reinigung, gratis'], ['socken', 0, 1, 'Kratzige Socken', 'Mit Belüftung am Zeh'], ['krawatte', 0, 1, 'Krawatte', 'Passt zu nichts, seit 1974'], ['rosenkohl', 0, 0, 'Rosenkohl', 'Schön eingepackt, immerhin'], ['kaktus', 0, 1, 'Vertrockneter Kaktus', 'Wie schafft man das?'], ['toaster', 0, 1, 'Kaputter Toaster', 'Kann nur noch schwarz'],
   ['ball0', 0, 0, 'Platter Basketball', 'Die Luft ist raus', 1], ['kakao0', 0, 0, 'Ausgetrunkener Kakao', 'War bestimmt lecker', 1], ['gitarre0', 0, 1, 'Gitarre, geknickt', 'Null Akkorde', 1], ['kamera0', 0, 1, 'Pappkamera', 'Macht keine Bilder', 1], ['controller0', 0, 2, 'Konsole ohne Knöpfe', 'Dafür mit Kabeln', 1], ['uhr0', 0, 2, 'Uhr ohne Zeiger', 'Zeitlos', 1], ['barren0', 0, 3, 'Schokobarren', 'Außen Gold, innen Zartbitter', 1]
 ].map(([id, gut, r, n, t, f]) => ({ id, gut, r, n, t, f: !!f }));
-const RAR = ['Gewöhnlich', 'Selten', 'Episch', 'Legendär'], RCOL = ['#e3e7e6', '#58aaff', '#c27bff', '#ffbd3d'], RRGB = ['255,240,214', '88,170,255', '194,123,255', '255,189,61'], WERT = [10, 25, 60, 250];
+// Fünfte Farbe: Fundstücke
+const RAR = ['Gewöhnlich', 'Selten', 'Episch', 'Legendär'], RCOL = ['#e3e7e6', '#58aaff', '#c27bff', '#ffbd3d', '#7fe6c8'], RRGB = ['255,240,214', '88,170,255', '194,123,255', '255,189,61', '110,235,200'], WERT = [10, 25, 60, 250];
 const PERK = [
   { id: 'zeit', n: 'Langer Atem', t: 'Du hast 20 % mehr Zeit pro Päckchen.', f: P => P.zeit *= 1.2, max: 2 },
   { id: 'herz', n: 'Zweites Stück Torte', t: 'Du bekommst ein Leben dazu.', f: P => P.leben++, max: 3 },
@@ -26,6 +27,7 @@ const UPG = [
 ];
 // Aufträge: [Art, Text, Zielstufen, je Lauf?]
 const QUEST = [
+  ['fund', n => `Sichere ${n} Fundstücke`, [2, 6, 15]],
   ['selten', n => `Behalte ${n} seltene oder bessere Geschenke`, [5, 15, 40]], ['serie', n => `Schaffe eine Serie von ${n}`, [12, 25, 45], 1], ['rausch', n => `Löse ${n}-mal den Rausch aus`, [2, 6, 15]], ['tick', n => `Entschärfe ${n} tickende Päckchen`, [3, 8, 20]],
   ['blitz', n => `Entscheide ${n}-mal blitzschnell`, [10, 30, 80]], ['geld', n => `Verdiene ${n.toLocaleString('de')} € in einem Lauf`, [800, 2500, 7000], 1], ['oma', n => `Behalte ${n} Päckchen von Oma`, [3, 8, 20]], ['pack', n => `Packe ${n} Geschenke in einem Lauf aus`, [25, 45, 70], 1], ['episch', n => `Behalte ${n} epische oder legendäre Geschenke`, [2, 6, 15]]
 ];

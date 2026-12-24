@@ -9,6 +9,10 @@ Ein Weihnachtsspiel fürs Handy: Geschenke aufreißen, Tolles nach rechts behalt
 - **iPhone:** Seite öffnen, „Teilen“ und „Zum Home-Bildschirm“ wählen, dann über das neue Symbol starten.
 - **Android und Computer:** Knopf mit den vier Ecken auf der Startseite.
 
+## Wunderkammer
+
+Zwischen den Geschenken stecken 42 echte Stücke der Weltgeschichte mit 362 Fakten. Jeder Fund legt neue Fakten frei, gelesen wird in Ruhe außerhalb des Laufs. Die Fakten sind selbst formuliert und mit den verlinkten Wikipedia-Artikeln abgeglichen (`fund.js`).
+
 ## Technik
 
 Reines HTML, CSS und JavaScript ohne Build-Schritt. Zum lokalen Starten genügt `python3 -m http.server` in diesem Ordner. Der Spielstand liegt nur im Browser, die Seite lädt nichts von anderen Anbietern.
@@ -18,5 +22,7 @@ Reines HTML, CSS und JavaScript ohne Build-Schritt. Zum lokalen Starten genügt 
 - Materialien und Möbel: [Poly Haven](https://polyhaven.com) (CC0)
 - Geräusche: SFX Kit von Wyzowl (CC0)
 - Instrumente: [tonejs-instruments](https://github.com/nbrosowsky/tonejs-instruments) (CC BY 3.0), bearbeitet und neu abgemischt
+- Fakten: abgeglichen mit Wikipedia, der Artikel ist bei jedem Fundstück verlinkt
+- Bilder der Fundstücke: eigene 3D-Modelle, vereinfachte Nachbildungen
 - Schriften: Figtree und Unbounded (SIL Open Font License, siehe `schrift/`)
 - Lied: „God Rest Ye Merry, Gentlemen“, traditionell

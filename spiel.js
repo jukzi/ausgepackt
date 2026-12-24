@@ -2,10 +2,10 @@
 const $ = i => document.getElementById(i), html = document.documentElement, cv = $('c'), c = cv.getContext('2d');
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, PI2 = Math.PI * 2;
 const eur = n => Math.round(n).toLocaleString('de') + ' €', clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
-const byId = Object.fromEntries(DING.map(d => [d.id, d])), HEART = k => `<svg viewBox="0 0 24 24" class="${k}"><path d="M12 21C5 15.500 2 12 2 8.200A5.200 5.200 0 0 1 12 6a5.200 5.200 0 0 1 10 2.200C22 12 19 15.500 12 21z"/></svg>`;
+const byId = Object.fromEntries([...DING, ...FUND].map(d => [d.id, d])), HEART = k => `<svg viewBox="0 0 24 24" class="${k}"><path d="M12 21C5 15.500 2 12 2 8.200A5.200 5.200 0 0 1 12 6a5.200 5.200 0 0 1 10 2.200C22 12 19 15.500 12 21z"/></svg>`;
 
 // ---------- Spielstand ----------
-let G = { geld: 0, best: 0, laeufe: 0, dinge: {}, neu: {}, up: {}, quests: [], stufe: {}, tag: { d: '', best: 0, serie: 0 }, seen: {} };
+let G = { geld: 0, best: 0, laeufe: 0, dinge: {}, neu: {}, up: {}, quests: [], stufe: {}, tag: { d: '', best: 0, serie: 0 }, seen: {}, fund: {}, fneu: {} };
 try { const s = JSON.parse(localStorage.getItem('ap-stand')); if (s && typeof s === 'object') G = { ...G, ...s }; } catch {}
 const save = () => { try { localStorage.setItem('ap-stand', JSON.stringify(G)); } catch {} };
 const up = id => G.up[id] || 0, price = u => Math.round(u.p * u.k ** up(u.id) / 50) * 50, sterne = n => n >= 25 ? 3 : n >= 10 ? 2 : n >= 3 ? 1 : 0;
@@ -13,6 +13,17 @@ const day = (o = 0) => { const d = new Date(); d.setDate(d.getDate() + o); retur
 function fillQuests() { while (G.quests.length < 3) { const have = G.quests.map(q => q.k), free = QUEST.filter(q => !have.includes(q[0]) && q[0] !== G.lastQ), q = free[Math.random() * free.length | 0], s = Math.min(q[2].length - 1, G.stufe[q[0]] || 0); G.quests.push({ k: q[0], n: q[2][s], s, i: 0 }); } }
 const qText = q => QUEST.find(x => x[0] === q.k)[1](q.n), qPay = q => [250, 700, 2000][q.s];
 function count(k, n = 1, abs) { for (const q of G.quests) if (q.k === k && q.i < q.n) { q.i = abs ? Math.max(q.i, n) : q.i + n; if (q.i >= q.n) { q.i = q.n; msg('Auftrag erfüllt!'); Ton.fx('kasse', { v: .5 }); } } }
+
+// ---------- Fundstücke ----------
+// G.fund zählt je Stück die freigelegten Fakten, G.fneu merkt sich ungelesene Stücke
+const FAKTEN = FUND.reduce((a, d) => a + d.fakten.length, 0), frei = d => Math.min(d.fakten.length, G.fund[d.id] || 0), alleFrei = () => FUND.reduce((a, d) => a + frei(d), 0);
+const farbe = d => d.fund ? 4 : d.r;
+// Das nächste Stück steht früh fest, damit sein Bild rechtzeitig geladen ist. Unbekanntes und Unvollständiges kommt zuerst
+function waehleFund() { const offen = FUND.filter(d => frei(d) < d.fakten.length && !R.fund.some(f => f.d === d)), neu = offen.filter(d => !frei(d)), L = neu.length && (Math.random() < .6 || neu.length === offen.length) ? neu : offen.length ? offen : FUND; R.naechster = L[Math.random() * L.length | 0]; img('i_' + R.naechster.id); }
+function sichern(d) { const a = frei(d), b = Math.min(d.fakten.length, a + (a ? 1 : 3)); if (b > a) { G.fund[d.id] = b; G.fneu[d.id] = 1; R.fund.push({ d, i: a }); msg(a ? 'Neuer Fakt freigelegt' : 'Neu in der Wunderkammer'); } count('fund'); save(); }
+// Weiche Trennstellen für lange Namen in schmalen Kacheln
+const trenn = n => n.replace(/(Himmels|Mecha|Astro|Schach|Reichs|Magde|Leeuwen|König|Portland|Mont|Rechen)(?=[a-zà-ü]{4})/, '$1\u00AD').replace(/(nis|Anti|Halb|Mikro)(?=mus|ky|ku|sk)/g, '$1\u00AD');
+const faktHtml = f => `<img src="img/i_${f.d.id}.webp" alt=""><span><b>${f.d.n}</b>${f.d.fakten[f.i]}</span>`;
 
 // ---------- Bilder ----------
 const IMG = {}; let total = 0, ready = 0;
@@ -31,7 +42,7 @@ const tween = (d, f, e = 'out', done) => { const o = { t: 0, d, f, e: E[e], done
 const mulberry = a => () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 function start(daily) {
   const seed = daily ? [...day()].reduce((a, x) => a * 31 + x.charCodeAt(0) | 0, 7) : Math.random() * 1e9 | 0;
-  R = { daily, rnd: mulberry(seed), P: { zeit: 1 + up('zeit') * .05, leben: 3 + up('leben'), glueck: 1 + up('glueck') * .2, riss: 0, schrott: 1, lade: 0, schutz: 0, oma: 0, blick: 0, wert: 1 + up('wert') * .1, serie: 0 }, geld: 0, shown: 0, n: 0, serie: 0, maxSerie: 0, lade: 0, rausch: 0, neu: [], last: [], perks: {}, junk: 0, over: 0, rec: G.best };
+  R = { daily, rnd: mulberry(seed), P: { zeit: 1 + up('zeit') * .05, leben: 3 + up('leben'), glueck: 1 + up('glueck') * .2, riss: 0, schrott: 1, lade: 0, schutz: 0, oma: 0, blick: 0, wert: 1 + up('wert') * .1, serie: 0 }, geld: 0, shown: 0, n: 0, serie: 0, maxSerie: 0, lade: 0, rausch: 0, neu: [], last: [], perks: {}, junk: 0, over: 0, rec: G.best, fund: [], ohne: 0, gezeigt: 0 }; waehleFund();
   if (daily) { const g = G.tag; if (g.d !== day()) { g.serie = g.d === day(-1) ? g.serie + 1 : 1; g.d = day(); g.best = 0; const b = 200 * Math.min(7, g.serie); G.geld += b; R.bonus = b; } R.rec = g.best; }
   tw = []; parts = []; scraps = []; thrown = []; cur = null; mode = 'play'; screen(''); Ton.scene(false); hud(); save();
   if (up('start')) perks('Dein Frühstart'); else next();
@@ -48,8 +59,10 @@ function make() {
   const r = R.rnd, n = ++R.n; let k = r() * 6 | 0, art = '', d = pickItem(), x = r();
   if (n === 5 && !G.seen.oma) x = .01; if (n === 8 && !G.seen.tick) x = .2;
   if (n > 3) { if (x < .12) { art = 'oma'; k = 8; } else if (x > .19 && x < .28) { art = 'tick'; k = 7; } else if (x > .96 && n > 8) { art = 'gold'; k = 6; const w = DING.filter(q => q.gut && q.r >= 2); d = w[r() * w.length | 0]; } }
+  // Fundstück: im Schnitt etwa jedes neunte Päckchen, das allererste sicher als sechstes. Der Zufallswert wird immer gezogen, damit der Tageslauf für alle gleich bleibt
+  const y = r(); R.ohne++; if ((!art || art === 'oma') && n > 3 && ok(img('i_' + R.naechster.id)) && (R.ohne > 11 || R.ohne > 3 && y < .17 || n >= 6 && !Object.keys(G.fund).length && !R.ohneErst)) { d = R.naechster; R.ohne = 0; R.ohneErst = 1; waehleFund(); }
   const need = art === 'tick' ? 9 : Math.max(1, (k === 6 ? 4 : 2 + (r() < .45)) - R.P.riss), t = Math.max(1, 6 * .971 ** n) * R.P.zeit;
-  for (const q of k === 7 ? [0] : [0, 1, 2, 3]) img(`g${k}_${q}`); [img('i_' + d.id), img('r_' + d.id)].forEach(i => i.decode && i.decode().catch(() => {}));
+  for (const q of k === 7 ? [0] : [0, 1, 2, 3]) img(`g${k}_${q}`); [img('i_' + d.id), ...d.fund ? [] : [img('r_' + d.id)]].forEach(i => i.decode && i.decode().catch(() => {}));
   return { k, art, d, need, left: need, st: 0, ph: 'drop', y: -1500, sx: 1, sy: 1, rot: 0, x: 0, max: art === 'tick' ? 3.2 : t, t: art === 'tick' ? 3.2 : t, age: 0, show: 0, spin: 0, ix: 0, iy: ITEMY, is: 1, ga: 1, heat: 0 };
 }
 function next() {
@@ -71,9 +84,9 @@ function rip(dx, dy) {
 function open(g) {
   g.ph = 'opening'; const r = g.d.r, slow = r >= 2 && R.rausch <= 0; g.t = Math.max(g.t, g.max * .45); if (slow) { Ton.fx('spannung', { v: .55, rate: 1.9 }); hint(); }
   tween(slow ? .5 : .1, t => { g.heat = t; if (slow) shake = Math.max(shake, t * .3); }, 'lin', () => {
-    if (mode !== 'play' || cur !== g) return; Ton.fx('box', { v: .7, rate: 1.35 }); Ton.fx('glanz' + r, { v: .75 }); flash = [.25, .4, .7, 1][r]; flashC = r; if (r > 1) { shake = .8; buzz([20, 20, 40]); }
-    dust([10, 18, 36, 70][r], 0, 1250, r); g.is = .3; g.iy = 1330; tween(.16, t => { g.ga = 1 - t; g.sy = 1 - t * .25; g.sx = 1 + t * .08; }, 'lin');
-    g.ph = 'show'; g.pop = 0; tween(.36, t => { g.pop = t; g.is = .3 + .7 * t; g.iy = 1330 + (ITEMY - 1330) * t; }, 'back', () => { g.pop = 1; }); const e = $('card'); e.style.setProperty('--r', RCOL[r]); e.children[0].textContent = g.art === 'oma' ? 'Von Oma' : R.P.blick && g.d.f ? 'Fälschung!' : RAR[r]; e.children[1].textContent = g.d.n; e.children[2].textContent = g.d.t; e.classList.add('on'); hint();
+    if (mode !== 'play' || cur !== g) return; Ton.fx('box', { v: .7, rate: 1.35 }); Ton.fx('glanz' + r, { v: .75 }); flash = [.25, .4, .7, 1][r]; flashC = farbe(g.d); if (r > 1) { shake = .8; buzz([20, 20, 40]); }
+    dust([10, 18, 36, 70][r], 0, 1250, farbe(g.d)); g.is = .3; g.iy = 1330; tween(.16, t => { g.ga = 1 - t; g.sy = 1 - t * .25; g.sx = 1 + t * .08; }, 'lin');
+    g.ph = 'show'; g.pop = 0; tween(.36, t => { g.pop = t; g.is = .3 + .7 * t; g.iy = 1330 + (ITEMY - 1330) * t; }, 'back', () => { g.pop = 1; }); const e = $('card'); e.style.setProperty('--r', RCOL[farbe(g.d)]); e.children[0].textContent = g.d.fund ? 'Fundstück' : g.art === 'oma' ? 'Von Oma' : R.P.blick && g.d.f ? 'Fälschung!' : RAR[r]; e.children[1].textContent = g.d.n; e.children[2].textContent = g.d.t; e.classList.add('on'); hint();
   });
 }
 const mult = () => Math.min(6, 1 + (R.serie / 5 | 0)) * (R.rausch > 0 ? 2 : 1);
@@ -91,7 +104,7 @@ function right(g, keep) {
   const d = g.d, tick = g.art === 'tick', fast = !tick && g.show < .85 && g.show > 0; R.serie++; R.maxSerie = Math.max(R.maxSerie, R.serie); count('serie', R.serie, 1); count('pack', R.n, 1);
   let v = keep ? WERT[d.gut ? d.r : 0] : tick ? 30 : 6 * R.P.schrott; if (keep && d.gut) v *= 1 + .2 * sterne(G.dinge[d.id] || 0); if (g.art === 'oma') { v += 20 + R.P.oma; count('oma'); }
   v = Math.round(v * R.P.wert * mult()); R.geld += v; count('geld', R.geld, 1);
-  if (!tick) { const was = G.dinge[d.id] || 0; if (keep || !d.gut) { G.dinge[d.id] = was + 1; if (!was) { R.neu.push(d.id); G.neu[d.id] = 1; } else if (sterne(was + 1) > sterne(was)) msg(`${d.n}: neuer Stern!`); } }
+  if (d.fund) sichern(d); else if (!tick) { const was = G.dinge[d.id] || 0; if (keep || !d.gut) { G.dinge[d.id] = was + 1; if (!was) { R.neu.push(d.id); G.neu[d.id] = 1; } else if (sterne(was + 1) > sterne(was)) msg(`${d.n}: neuer Stern!`); } }
   if (keep && d.gut) { if (d.r >= 1) count('selten'); if (d.r >= 2) count('episch'); } if (fast) { count('blitz'); }
   Ton.fx('ding', { v: .42, semi: [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24][Math.min(10, R.serie - 1)] - 5 }); Ton.fx(keep && d.r > 1 ? 'muenzen' : 'muenze', { v: keep ? .5 : .28 }); buzz(18);
   float(`+${eur(v)}`, d.r > 1 && keep ? 'gold xl' : keep ? 'gold' : '', keep ? 70 : 30, 47); coins(keep ? [6, 9, 16, 34][d.gut ? d.r : 0] : 3, keep ? 360 : -360);
@@ -112,12 +125,13 @@ function after() {
 }
 const level = () => Ton.level(R.rausch > 0 ? 1 : R.serie < 3 ? 0 : Math.min(.85, .35 + R.serie * .035));
 function perks(info) {
-  mode = 'perks'; drag = null; const p = PERK.filter(k => (R.perks[k.id] || 0) < (k.max || 99)).sort(() => R.rnd() - .5).slice(0, 3); $('pInfo').textContent = info; $('pList').replaceChildren(...p.map(k => { const b = document.createElement('button'); b.innerHTML = `<b>${k.n}</b><span>${k.t}</span>`; b.onclick = () => { if (mode !== 'perks') return; Ton.fx('kasse', { v: .45 }); k.f(R.P); R.perks[k.id] = (R.perks[k.id] || 0) + 1; mode = 'play'; screen(''); hud(); next(); }; return b; })); screen('perks', true); Ton.fx('blatt', { v: .6 });
+  mode = 'perks'; drag = null; const p = PERK.filter(k => (R.perks[k.id] || 0) < (k.max || 99)).sort(() => R.rnd() - .5).slice(0, 3); $('pInfo').textContent = info; const f = R.fund[R.fund.length - 1]; $('pF').hidden = R.fund.length <= R.gezeigt; if (f && !$('pF').hidden) $('pF').innerHTML = faktHtml(f); R.gezeigt = R.fund.length; $('pList').replaceChildren(...p.map(k => { const b = document.createElement('button'); b.innerHTML = `<b>${k.n}</b><span>${k.t}</span>`; b.onclick = () => { if (mode !== 'perks') return; Ton.fx('kasse', { v: .45 }); k.f(R.P); R.perks[k.id] = (R.perks[k.id] || 0) + 1; mode = 'play'; screen(''); hud(); next(); }; return b; })); screen('perks', true); if ($('perks').scrollHeight > $('perks').clientHeight) $('pF').hidden = true; Ton.fx('blatt', { v: .6 });
 }
 function finish(quit) {
   if (!R || mode === 'end' || mode === 'home') return; mode = 'end'; html.classList.remove('rausch', 'low'); const rec = R.geld > R.rec && R.geld > 0; G.geld += R.geld; G.laeufe++; G.best = Math.max(G.best, R.geld); if (R.daily) G.tag.best = Math.max(G.tag.best, R.geld);
   const near = !rec && R.rec && R.geld > R.rec * .6; $('eT').textContent = rec ? 'Neuer Rekord!' : near ? `Nur ${eur(R.rec - R.geld)} bis zum Rekord` : R.daily ? 'Tageslauf vorbei' : 'Ausgepackt'; $('eB').textContent = `${R.n} Päckchen, beste Serie ${R.maxSerie}`;
-  $('eNew').innerHTML = R.neu.slice(0, 3).map(id => `<figure><img src="img/i_${id}.webp" alt="">${byId[id].n}</figure>`).join(''); if (R.neu.length) $('eB').textContent += `. ${R.neu.length} neu in der Sammlung`;
+  const f = R.fund[0]; $('eF').hidden = !f; if (f) { $('eF').innerHTML = faktHtml(f); $('eF').dataset.f = f.d.id; }
+  $('eNew').innerHTML = f ? '' : R.neu.slice(0, 3).map(id => `<figure><img src="img/i_${id}.webp" alt="">${byId[id].n}</figure>`).join(''); if (R.neu.length) $('eB').textContent += `. ${R.neu.length} neu in der Sammlung`;
   const done = G.quests.filter(q => q.i >= q.n); let pay = 0; for (const q of done) { pay += qPay(q); G.stufe[q.k] = (G.stufe[q.k] || 0) + 1; G.lastQ = q.k; } G.geld += pay; G.quests = G.quests.filter(q => q.i < q.n); const open = [...G.quests].sort((a, b) => b.i / b.n - a.i / a.n)[0];
   $('eQ').innerHTML = done.map(q => `<div class="q"><b>+${eur(qPay(q))}</b><span>${qText(q)}</span></div>`).join('') || (open ? quest(open) : ''); for (const q of G.quests) if (QUEST.find(x => x[0] === q.k)[3]) q.i = 0; fillQuests(); save();
   const can = UPG.filter(u => up(u.id) < u.max && price(u) <= G.geld); $('eShop').textContent = can.length ? `${eur(G.geld)} in der Kasse: Verbesserung kaufen` : `${eur(G.geld)} in der Kasse`; $('eShop').classList.toggle('lit', !!can.length);
@@ -147,12 +161,21 @@ function screen(id, ruhig) { const neu = id && $(id).hidden; for (const s of doc
 function home() {
   mode = 'home'; R = null; cur = null; thrown = []; drag = null; html.classList.remove('rausch', 'low'); fillQuests(); Ton.scene(true); screen('home'); $('bank').textContent = eur(G.geld); $('best').textContent = G.best ? `Rekord ${eur(G.best)}` : 'Wie viel Bescherung schaffst du?';
   const t = G.tag, da = t.d === day(), n = da ? t.serie : t.d === day(-1) ? t.serie + 1 : 1; $('daily').textContent = da ? `Tageslauf, heute ${eur(t.best)}. Tag ${t.serie} in Folge` : `Tageslauf, Tag ${n}: ${eur(200 * Math.min(7, n))} Bonus`; $('daily').classList.toggle('lit', !da && G.laeufe > 0);
-  const can = UPG.filter(u => up(u.id) < u.max && price(u) <= G.geld).length, nw = Object.keys(G.neu).length; $('nA').textContent = nw ? `${nw} neu` : `${Object.keys(G.dinge).length} von ${DING.length}`; $('nS').textContent = can ? `${can} möglich` : 'Verbessern'; $('nQ').textContent = `${G.quests.length} offen`; for (const [k, v] of [['album', nw], ['shop', can]]) document.querySelector(`nav [data-go=${k}]`).classList.toggle('lit', !!v);
+  const can = UPG.filter(u => up(u.id) < u.max && price(u) <= G.geld).length, nw = Object.keys(G.neu).length; $('nA').textContent = nw ? `${nw} neu` : `${Object.keys(G.dinge).length} von ${DING.length}`; const fn = Object.keys(G.fneu).length; $('nF').textContent = fn ? `${fn} neu` : `${alleFrei()} von ${FAKTEN} Fakten`; $('nS').textContent = can ? `${can} möglich` : 'Verbessern'; $('nQ').textContent = `${G.quests.length} offen`; for (const [k, v] of [['kammer', fn], ['album', nw], ['shop', can]]) document.querySelector(`nav [data-go=${k}]`).classList.toggle('lit', !!v);
 }
 const quest = q => `<div class="q"><b>${qText(q)}</b><span>${q.i.toLocaleString('de')} von ${q.n.toLocaleString('de')}, bringt ${eur(qPay(q))}</span><div class="bar"><i style="width:${q.i / q.n * 100}%"></i></div></div>`;
-function sheet(k, from) {
-  if (from) sheetFrom = from; screen('sheet'); $('sheet').scrollTop = 0; const B = $('shB'); Ton.fx('blatt', { v: .5 });
+let zurueck = '';
+function sheet(k, from, id) {
+  if (from) { sheetFrom = from; zurueck = ''; } screen('sheet'); $('sheet').scrollTop = 0; const B = $('shB'); Ton.fx('blatt', { v: .5 });
   if (k === 'voll') { $('shT').textContent = 'Vollbild'; B.innerHTML = '<p>So spielst du auf dem iPhone ohne Browserleiste:</p><div class="wie">1. Tippe im Browser auf „Teilen“.</div><div class="wie">2. Wähle „Zum Home-Bildschirm“.</div><div class="wie">3. Starte „Ausgepackt“ über das neue Symbol.</div><p>Der Spielstand beginnt dort neu.</p>'; }
+  if (k === 'kammer') {
+    const n = alleFrei(); zurueck = ''; $('shT').textContent = 'Wunderkammer';
+    B.innerHTML = `<div><p>${n} von ${FAKTEN} Fakten freigelegt</p><div class="bar"><i style="width:${n / FAKTEN * 100}%"></i></div></div>${n ? '' : '<div class="wie">Zwischen den Geschenken stecken echte Stücke der Weltgeschichte. Behalte sie, dann kannst du hier in Ruhe über sie lesen.</div>'}<div id="grid">${[...FUND].sort((a, b) => !!frei(b) - !!frei(a)).map(d => { const m = frei(d); return `<button ${m ? `data-f="${d.id}"` : 'disabled'} class="${m ? '' : 'no'}" style="--r:${m ? RCOL[4] : 'none'}"><img loading="lazy" src="img/i_${d.id}.webp" alt=""><span class="stars">${G.fneu[d.id] ? 'neu' : m ? `${m}/${d.fakten.length}` : ''}</span>${m ? trenn(d.n) : '???'}</button>`; }).join('')}</div>`;
+  }
+  if (k === 'fund') {
+    const d = byId[id], m = frei(d), L = FUND.filter(frei), w = L[(L.indexOf(d) + 1) % L.length], rest = d.fakten.length - m; delete G.fneu[id]; save(); $('shT').textContent = trenn(d.n);
+    B.innerHTML = `<div id="det"><img src="img/i_${d.id}.webp" alt=""><span>${d.t}</span></div><ul id="fak">${d.fakten.slice(0, m).map(x => `<li>${x}</li>`).join('')}</ul><p>${rest ? `Noch ${rest === 1 ? 'ein Fakt' : rest + ' Fakten'} verborgen. Finde das Stück wieder.` : 'Alle Fakten freigelegt'}</p>${w !== d ? `<button class="wide" data-f="${w.id}">Weiter: ${w.n}</button>` : ''}<p class="fine"><a href="${d.q}" target="_blank" rel="noopener">Quelle: Wikipedia</a></p>`;
+  }
   if (k === 'quests') { $('shT').textContent = 'Aufträge'; B.innerHTML = G.quests.map(quest).join(''); }
   if (k === 'shop') { $('shT').textContent = eur(G.geld); B.innerHTML = UPG.map(u => { const l = up(u.id), m = l >= u.max; return `<div class="up"><div><b>${u.n}</b><span>${u.t}</span><div class="pips">${Array.from({ length: u.max }, (_, i) => `<i class="${i < l ? 'f' : ''}"></i>`).join('')}</div></div><button class="buy" data-u="${u.id}" ${m || price(u) > G.geld ? 'disabled' : ''}>${m ? 'Voll' : eur(price(u))}</button></div>`; }).join(''); }
   if (k === 'album') { $('shT').textContent = `Sammlung ${Object.keys(G.dinge).length}/${DING.length}`; const L = [...DING].sort((a, b) => b.gut - a.gut || b.r - a.r); B.innerHTML = `<div id="det" hidden></div><div id="grid">${L.map(d => { const n = G.dinge[d.id] || 0; return `<button data-d="${d.id}" class="${n ? '' : 'no'}" style="--r:${n ? RCOL[d.r] : 'none'}"><img loading="lazy" src="img/i_${d.id}.webp" alt=""><span class="stars">${'★'.repeat(sterne(n))}</span>${n ? d.n : '???'}</button>`; }).join('')}</div><p class="fine">3, 10 und 25 Stück geben je einen Stern. Jeder Stern bringt bei tollen Geschenken 20 % mehr Geld.</p><p class="fine">Materialien und Möbel: Poly Haven (CC0). Geräusche: SFX Kit von Wyzowl (CC0). Instrumente: tonejs-instruments (CC BY 3.0). Schriften: Figtree und Unbounded (OFL). Lied: God Rest Ye Merry, Gentlemen, traditionell.</p>`; G.neu = {}; save(); }
@@ -160,11 +183,12 @@ function sheet(k, from) {
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; Ton.init();
   if (b.dataset.go) return sheet(b.dataset.go, mode === 'end' ? 'end' : 'home');
+  if (b.dataset.f) { if (b.id === 'eF') return sheet('fund', 'end', b.dataset.f); if ($('grid')) zurueck = 'kammer'; return sheet('fund', '', b.dataset.f); }
   if (b.dataset.u) { const u = UPG.find(x => x.id === b.dataset.u), p = price(u); if (p > G.geld || up(u.id) >= u.max) return; G.geld -= p; G.up[u.id] = up(u.id) + 1; save(); Ton.fx('kasse', { v: .7 }); buzz(25); const y = $('sheet').scrollTop; sheet('shop'); $('sheet').scrollTop = y; }
   if (b.dataset.d) { const d = byId[b.dataset.d], n = G.dinge[d.id] || 0, D = $('det'); Ton.fx('klick'); if (!n) return; D.hidden = false; D.innerHTML = `<img src="img/i_${d.id}.webp" alt=""><b>${d.n}</b><span>${d.t}</span><br>${d.gut ? RAR[d.r] : d.f ? 'Fälschung' : 'Unnütz'}, ${n}-mal gefunden`; $('sheet').scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); }
 });
 const tap = (i, f) => $(i).addEventListener('click', f);
-tap('play', () => start()); tap('daily', () => start(true)); tap('again', () => start()); tap('toHome', home); tap('shX', () => { if (sheetFrom === 'end') { const can = UPG.some(u => up(u.id) < u.max && price(u) <= G.geld); $('eShop').textContent = `${eur(G.geld)} in der Kasse`; $('eShop').classList.toggle('lit', can); screen('end'); } else home(); });
+tap('play', () => start()); tap('daily', () => start(true)); tap('again', () => start()); tap('toHome', home); tap('shX', () => { if (zurueck) sheet(zurueck); else if (sheetFrom === 'end') { const can = UPG.some(u => up(u.id) < u.max && price(u) <= G.geld); $('eShop').textContent = `${eur(G.geld)} in der Kasse`; $('eShop').classList.toggle('lit', can); screen('end'); } else home(); });
 function pause() { if (mode !== 'play') return; mode = 'pause'; drag = null; screen('pause'); Ton.sleep(); } tap('pauseB', pause); tap('res', () => { mode = 'play'; screen(''); if (cur && cur.ph === 'show') $('card').classList.add('on'); }); tap('quit', () => { mode = 'over'; finish(true); });
 tap('yes', () => sort(1)); tap('no', () => sort(-1)); $('snd').setAttribute('aria-pressed', Ton.on); tap('snd', () => $('snd').setAttribute('aria-pressed', Ton.toggle()));
 // Vollbild: echter Vollbildmodus, wo der Browser ihn kann; auf dem iPhone geht es nur über den Home-Bildschirm
@@ -197,7 +221,7 @@ function parcel(g, st) {
 }
 const GTOP = .42598 * 2340;
 function item(g) {
-  const hero = img('i_' + g.d.id), strip = img('r_' + g.d.id), f = Math.min(9, g.pop * 11 | 0), z = 800 * g.is, bob = Math.sin(T * 2.4) * 10 * g.pop; c.save(); c.globalAlpha = 1; c.translate(g.ix, g.iy + bob); c.rotate(g.ir ?? g.ix * .00045 + Math.sin(T * 1.700) * .012);
+  const hero = img('i_' + g.d.id), strip = !g.d.fund && img('r_' + g.d.id), f = Math.min(9, g.pop * 11 | 0), z = 800 * g.is, bob = Math.sin(T * 2.4) * 10 * g.pop; c.save(); c.globalAlpha = 1; c.translate(g.ix, g.iy + bob); c.rotate(g.ir ?? g.ix * .00045 + Math.sin(T * 1.700) * .012);
   if (g.pop < 1 && f < 9 && ok(strip)) c.drawImage(strip, f * strip.naturalWidth / 10, 0, strip.naturalWidth / 10, strip.naturalHeight, -z / 2, -z / 2, z, z); else if (ok(hero)) c.drawImage(hero, -z / 2, -z / 2, z, z); c.restore();
 }
 function draw() {
@@ -211,9 +235,9 @@ function draw() {
   const g = cur || (mode === 'home' ? demo : null), sh = g && (g.ph === 'show' || g.ph === 'opening');
   if (R) { const a = sh && g.ph === 'show' ? g.pop : 0; R.dim = (R.dim || 0) + (a - (R.dim || 0)) * .3; if (R.dim > .01) { spr(DARK, 0, ITEMY, 2300, 2300, R.dim * .72); } }
   if (g && g.ga > 0) parcel(g, g.st);
-  if (g && g.heat > 0 && g.ga > 0) { spr(GLOW[g.d.r], 0, 1330, 900 + g.heat * 700, 900 + g.heat * 500, g.heat * .85 * g.ga); }
+  if (g && g.heat > 0 && g.ga > 0) { spr(GLOW[farbe(g.d)], 0, 1330, 900 + g.heat * 700, 900 + g.heat * 500, g.heat * .85 * g.ga); }
   for (const p of scraps) { const i = img('s' + p.k); if (!ok(i)) continue; const h = i.naturalWidth / 2; c.save(); c.globalAlpha = Math.min(1, p.t * 3); c.translate(p.x, p.y); c.rotate(p.a); c.scale(Math.cos(p.f), 1); c.drawImage(i, (p.q % 2) * h, (p.q >> 1) * h, h, h, -p.s / 2, -p.s / 2, p.s, p.s); c.restore(); }
-  if (g && g.ph === 'show') { const r = g.d.r, z = [900, 1150, 1500, 1900][r]; c.save(); c.translate(0, ITEMY); c.rotate(T * .25); spr(RAYS[r], 0, 0, z, z, g.pop * [.25, .4, .6, .85][r]); c.restore(); spr(GLOW[r], 0, ITEMY, z * .9, z * .9, g.pop * [.2, .32, .45, .55][r]); item(g); const x = g.ix / 230; if (Math.abs(x) > .25) { c.save(); c.globalAlpha = clamp(Math.abs(x) - .2); c.translate(g.ix, ITEMY - 470); c.rotate(g.ix * .0004); c.font = '900 84px Unbounded,sans-serif'; c.textAlign = 'center'; c.shadowColor = '#000'; c.shadowBlur = 20; c.fillStyle = x > 0 ? '#fff8ee' : '#ff6a62'; c.fillText(x > 0 ? 'Behalten' : 'Umtausch', 0, 0); c.restore(); } }
+  if (g && g.ph === 'show') { const r = g.d.r, q = farbe(g.d), z = [900, 1150, 1500, 1900][r]; c.save(); c.translate(0, ITEMY); c.rotate(T * .25); spr(RAYS[q], 0, 0, z, z, g.pop * [.25, .4, .6, .85][r]); c.restore(); spr(GLOW[q], 0, ITEMY, z * .9, z * .9, g.pop * [.2, .32, .45, .55][r]); item(g); const x = g.ix / 230; if (Math.abs(x) > .25) { c.save(); c.globalAlpha = clamp(Math.abs(x) - .2); c.translate(g.ix, ITEMY - 470); c.rotate(g.ix * .0004); c.font = '900 84px Unbounded,sans-serif'; c.textAlign = 'center'; c.shadowColor = '#000'; c.shadowBlur = 20; c.fillStyle = x > 0 ? '#fff8ee' : '#ff6a62'; c.fillText(x > 0 ? 'Behalten' : 'Umtausch', 0, 0); c.restore(); } }
   for (const t of thrown) t.art === 'tick' ? parcel(t, 0) : item(t);
   for (const p of parts) if (p.coin) { c.save(); c.globalAlpha = 1; c.translate(p.x, p.y); c.rotate(.3); c.scale(Math.cos(p.a) || .01, 1); if (ok(IMG.muenze)) c.drawImage(IMG.muenze, -p.s * 1.500, -p.s * 1.500, p.s * 3, p.s * 3); c.restore(); } else spr(GLOW[p.r], p.x, p.y, p.s, p.s, p.t / p.T * 1.500);
   if (g && g.art === 'tick' && g.ph === 'wrapped') spr(RED, 0, 1300, 1500, 1500, .18 + .22 * Math.max(0, Math.sin(T * 12)));
