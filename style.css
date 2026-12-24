@@ -102,3 +102,4 @@ section p{margin:0;text-align:center;color:var(--dim);text-wrap:balance}
 @keyframes re{0%,35%{transform:none;opacity:1}75%{transform:translateX(70px) rotate(14deg);opacity:0}76%{transform:none;opacity:0}100%{opacity:1}}
 @keyframes li{0%,35%{transform:none;opacity:1}75%{transform:translateX(-70px) rotate(-14deg);opacity:0}76%{transform:none;opacity:0}100%{opacity:1}}
 #aGo{position:sticky;bottom:0;z-index:1}
+.jagd #bins{display:none}.jagd #hint{bottom:auto;top:36%;font-size:24px;line-height:1.200}.jagd #time u{background:var(--c3)}

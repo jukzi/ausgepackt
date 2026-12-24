@@ -9,6 +9,10 @@ Ein Weihnachtsspiel fürs Handy: Geschenke aufreißen, Tolles nach rechts behalt
 - **iPhone:** Seite öffnen, „Teilen“ und „Zum Home-Bildschirm“ wählen, dann über das neue Symbol starten.
 - **Android und Computer:** Knopf mit den vier Ecken auf der Startseite.
 
+## Omas Verfolgungsjagd
+
+Wer ein Päckchen von Oma wegwirft, muss durch den Hausflur flüchten: zur Seite wischen zum Ausweichen, nach oben zum Springen, nach unten zum Ducken. Am Computer gehen die Pfeiltasten.
+
 ## Wunderkammer
 
 Zwischen den Geschenken stecken 42 echte Stücke der Weltgeschichte mit 362 Fakten. Jeder Fund legt neue Fakten frei, gelesen wird in Ruhe außerhalb des Laufs. Die Fakten sind selbst formuliert und mit den verlinkten Wikipedia-Artikeln abgeglichen (`fund.js`).

@@ -35,7 +35,7 @@ const GLOW = RRGB.map(r => glow(r)), FLAME = glow('255,150,60'), DARK = glow('14
 const RAYS = RRGB.map(rgb => { const k = document.createElement('canvas'); k.width = k.height = 512; const x = k.getContext('2d'); x.translate(256, 256); for (let i = 0; i < 17; i++) { const g = x.createRadialGradient(0, 0, 20, 0, 0, 256); g.addColorStop(0, `rgba(${rgb},.75)`); g.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); const a = i * PI2 / 17 + Math.sin(i * 7) * .1, w = .05 + (i * 37 % 10) * .012; x.arc(0, 0, 256, a, a + w); x.fill(); } return k; });
 
 // ---------- Lauf ----------
-let R = null, mode = 'home', T = 0, tw = [], parts = [], scraps = [], shake = 0, flash = 0, flashC = 0, drag = null, cur = null, thrown = [], hitStop = 0;
+let R = null, mode = 'home', T = 0, tw = [], parts = [], scraps = [], shake = 0, flash = 0, flashC = 0, drag = null, cur = null, thrown = [], hitStop = 0, J = null; // J: laufende Verfolgungsjagd, siehe jagd.js
 const ITEMY = 880, FOOT = 1712;
 const E = { out: t => 1 - (1 - t) ** 3, in: t => t * t, back: t => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2, lin: t => t };
 const tween = (d, f, e = 'out', done) => { const o = { t: 0, d, f, e: E[e], done }; tw.push(o); return o; };
@@ -95,6 +95,7 @@ function sort(dir) {
   if (g.ph !== 'show') { if (g.ph === 'wrapped') $('hint').textContent = 'Erst aufreißen'; return; }
   const keep = dir > 0, d = g.d, good = g.art === 'oma' ? keep : keep === !!d.gut; $('card').classList.remove('on'); hot(0); drag = null; g.ph = 'gone'; Ton.fx('wusch', { v: .6, rate: keep ? 1.1 : .9 });
   const x0 = g.ix, y0 = g.iy; thrown.push(g); tween(.24, t => { g.ix = x0 + dir * 1300 * t; g.iy = y0 + 160 * t * t - Math.sin(t * 3) * 60; g.ir = dir * t * .9; }, 'in', () => thrown.splice(thrown.indexOf(g), 1)); cur = null;
+  if (g.art === 'oma' && !good && R.P.leben > 0 && jagdBereit()) return jagdStart();
   if (good) right(g, keep); else wrong(keep ? `${d.n}? Behalten?` : `${d.n} war toll!`);
   after();
 }
@@ -128,7 +129,7 @@ function perks(info) {
   mode = 'perks'; drag = null; const p = PERK.filter(k => (R.perks[k.id] || 0) < (k.max || 99)).sort(() => R.rnd() - .5).slice(0, 3); $('pInfo').textContent = info; const f = R.fund[R.fund.length - 1]; $('pF').hidden = R.fund.length <= R.gezeigt; if (f && !$('pF').hidden) $('pF').innerHTML = faktHtml(f); R.gezeigt = R.fund.length; $('pList').replaceChildren(...p.map(k => { const b = document.createElement('button'); b.innerHTML = `<b>${k.n}</b><span>${k.t}</span>`; b.onclick = () => { if (mode !== 'perks') return; Ton.fx('kasse', { v: .45 }); k.f(R.P); R.perks[k.id] = (R.perks[k.id] || 0) + 1; mode = 'play'; screen(''); hud(); next(); }; return b; })); screen('perks', true); if ($('perks').scrollHeight > $('perks').clientHeight) $('pF').hidden = true; Ton.fx('blatt', { v: .6 });
 }
 function finish(quit) {
-  if (!R || mode === 'end' || mode === 'home') return; mode = 'end'; html.classList.remove('rausch', 'low'); const rec = R.geld > R.rec && R.geld > 0; G.geld += R.geld; G.laeufe++; G.best = Math.max(G.best, R.geld); if (R.daily) G.tag.best = Math.max(G.tag.best, R.geld);
+  if (!R || mode === 'end' || mode === 'home') return; mode = 'end'; J = null; html.classList.remove('rausch', 'low', 'jagd'); const rec = R.geld > R.rec && R.geld > 0; G.geld += R.geld; G.laeufe++; G.best = Math.max(G.best, R.geld); if (R.daily) G.tag.best = Math.max(G.tag.best, R.geld);
   const near = !rec && R.rec && R.geld > R.rec * .6; $('eT').textContent = rec ? 'Neuer Rekord!' : near ? `Nur ${eur(R.rec - R.geld)} bis zum Rekord` : R.daily ? 'Tageslauf vorbei' : 'Ausgepackt'; $('eB').textContent = `${R.n} Päckchen, beste Serie ${R.maxSerie}`;
   const f = R.fund[0]; $('eF').hidden = !f; if (f) { $('eF').innerHTML = faktHtml(f); $('eF').dataset.f = f.d.id; }
   $('eNew').innerHTML = f ? '' : R.neu.slice(0, 3).map(id => `<figure><img src="img/i_${id}.webp" alt="">${byId[id].n}</figure>`).join(''); if (R.neu.length) $('eB').textContent += `. ${R.neu.length} neu in der Sammlung`;
@@ -157,7 +158,7 @@ function sperre(e, ms) { if (zu) zu.classList.remove('zu'); zu = e; zuBis = perf
 function offen() { if (!zu) return; const w = zuBis - performance.now(); if (w > 0) return setTimeout(offen, w + 5); zu.classList.remove('zu'); zu = null; }
 addEventListener('pointerdown', () => { offen(); zuTipp = !!zu; if (zu) zuBis = Math.max(zuBis, performance.now() + 450); }, true);
 addEventListener('click', e => { if (e.isTrusted && (zu || zuTipp) && e.target.closest('section')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-function screen(id, ruhig) { const neu = id && $(id).hidden; for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id; $('hud').hidden = !['play', 'perks', 'pause', 'wait', 'over'].includes(mode) || id === 'end'; if (id) { $('msg').classList.remove('on'); $('card').classList.remove('on'); } if (neu) sperre($(id), ruhig ? 1000 : 300); passtAlle(); }
+function screen(id, ruhig) { const neu = id && $(id).hidden; for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id; $('hud').hidden = !['play', 'perks', 'pause', 'wait', 'over', 'jagd'].includes(mode) || id === 'end'; if (id) { $('msg').classList.remove('on'); $('card').classList.remove('on'); } if (neu) sperre($(id), ruhig ? 1000 : 300); passtAlle(); }
 function home() {
   mode = 'home'; R = null; cur = null; thrown = []; drag = null; html.classList.remove('rausch', 'low'); fillQuests(); Ton.scene(true); screen('home'); $('bank').textContent = eur(G.geld); passt($('bank')); $('best').textContent = G.best ? `Rekord ${eur(G.best)}` : 'Wie viel Bescherung schaffst du?';
   const t = G.tag, da = t.d === day(), n = da ? t.serie : t.d === day(-1) ? t.serie + 1 : 1; $('daily').textContent = da ? `Tageslauf, heute ${eur(t.best)}. Tag ${t.serie} in Folge` : `Tageslauf, Tag ${n}: ${eur(200 * Math.min(7, n))} Bonus`; $('daily').classList.toggle('lit', !da && G.laeufe > 0);
@@ -194,7 +195,8 @@ function anleitung(dann) { nachAnl = dann; $('aGo').firstChild.textContent = dan
 const los = daily => G.laeufe || G.seen.anl ? start(daily) : anleitung(() => start(daily));
 tap('hilfe', () => anleitung()); tap('aGo', () => { G.seen.anl = 1; save(); nachAnl ? nachAnl() : home(); });
 tap('play', () => los()); tap('daily', () => los(true)); tap('again', () => start()); tap('toHome', home); tap('shX', () => { if (zurueck) sheet(zurueck); else if (sheetFrom === 'end') { const can = UPG.some(u => up(u.id) < u.max && price(u) <= G.geld); $('eShop').textContent = `${eur(G.geld)} in der Kasse`; $('eShop').classList.toggle('lit', can); screen('end'); } else home(); });
-function pause() { if (mode !== 'play') return; mode = 'pause'; drag = null; screen('pause'); Ton.sleep(); } tap('pauseB', pause); tap('res', () => { mode = 'play'; screen(''); if (cur && cur.ph === 'show') $('card').classList.add('on'); }); tap('quit', () => { mode = 'over'; finish(true); });
+let vorPause = 'play';
+function pause() { if (mode !== 'play' && mode !== 'jagd') return; vorPause = mode; mode = 'pause'; drag = null; screen('pause'); Ton.sleep(); } tap('pauseB', pause); tap('res', () => { mode = vorPause; screen(''); if (cur && cur.ph === 'show') $('card').classList.add('on'); }); tap('quit', () => { mode = 'over'; finish(true); });
 tap('yes', () => sort(1)); tap('no', () => sort(-1)); $('snd').setAttribute('aria-pressed', Ton.on); tap('snd', () => $('snd').setAttribute('aria-pressed', Ton.toggle()));
 // Vollbild: echter Vollbildmodus, wo der Browser ihn kann; auf dem iPhone geht es nur über den Home-Bildschirm
 const alsApp = navigator.standalone || matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches, kannVoll = document.fullscreenEnabled || document.webkitFullscreenEnabled, iPhone = /iPhone|iPod/.test(navigator.userAgent);
@@ -212,7 +214,7 @@ cv.addEventListener('pointermove', e => { const D = drag; if (!D || D.id !== e.p
 const lift = e => { const D = drag; if (!D || D.id !== e.pointerId) return; drag = null; hot(0); if (e.type !== 'pointerup' || !cur || (D.g && cur !== D.g)) return; const x = D.dx || 0, go = Math.abs(x) > 170 || Math.abs(D.v) > .4 && Math.abs(x) > 40; if (D.tick) { if (go) sort(Math.sign(x)); else rip(0, 0); } else if (D.item && cur.ph === 'show' && go) sort(Math.sign(Math.abs(D.v) > .4 ? D.v : x)); };
 cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
 addEventListener('keydown', e => { if (e.repeat) return; if (e.key === 'Escape') return mode === 'pause' ? $('res').click() : pause(); if (mode !== 'play') return; if (e.key === 'ArrowLeft') sort(-1); else if (e.key === 'ArrowRight') sort(1); else if (e.key === ' ' || e.key === 'ArrowUp') { if (e.target.tagName === 'BUTTON') e.target.blur(); e.preventDefault(); rip(0, -1); } Ton.init(); });
-document.addEventListener('touchmove', e => { if (mode === 'play') e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', e => { if (mode === 'play' || mode === 'jagd') e.preventDefault(); }, { passive: false });
 
 // ---------- Zeichnen ----------
 let W, H, S, D2;
@@ -229,8 +231,15 @@ function item(g) {
   const hero = img('i_' + g.d.id), strip = !g.d.fund && img('r_' + g.d.id), f = Math.min(9, g.pop * 11 | 0), z = 800 * g.is, bob = Math.sin(T * 2.4) * 10 * g.pop; c.save(); c.globalAlpha = 1; c.translate(g.ix, g.iy + bob); c.rotate(g.ir ?? g.ix * .00045 + Math.sin(T * 1.700) * .012);
   if (g.pop < 1 && f < 9 && ok(strip)) c.drawImage(strip, f * strip.naturalWidth / 10, 0, strip.naturalWidth / 10, strip.naturalHeight, -z / 2, -z / 2, z, z); else if (ok(hero)) c.drawImage(hero, -z / 2, -z / 2, z, z); c.restore();
 }
+// Was über allem liegt: Funken, Münzen, Blitz, roter Rand
+function vorne() {
+  for (const p of parts) if (p.coin) { c.save(); c.globalAlpha = 1; c.translate(p.x, p.y); c.rotate(.3); c.scale(Math.cos(p.a) || .01, 1); if (ok(IMG.muenze)) c.drawImage(IMG.muenze, -p.s * 1.500, -p.s * 1.500, p.s * 3, p.s * 3); c.restore(); } else spr(GLOW[p.r], p.x, p.y, p.s, p.s, p.t / p.T * 1.500);
+  if (flash > .01) spr(GLOW[flashC], 0, 1100, 3200, 3600, flash);
+  if (R && R.red > .01) { c.globalAlpha = R.red * .45; c.fillStyle = '#d1141e'; c.fillRect(-1000, 0, 2000, 2340); }
+}
 function draw() {
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, cv.width, cv.height); const q = calm ? 0 : shake * shake * 26, k = S * D2; c.setTransform(k, 0, 0, k, cv.width / 2 + (Math.random() - .5) * q * k * 2, (Math.random() - .5) * q * k * 2);
+  if (J && J.ph !== 'schreck') { jagdDraw(); return vorne(); }
   // Zimmerleben: Lichterkette, Kerzen, Staub
   const ra = R && R.rausch > 0 ? 1 : 0, beat = ra ? .5 + .5 * Math.cos(T * PI2 * 118 / 60) : 0;
   LICHT.forEach(([x, y, s], i) => spr(GLOW[ra ? (i + (T * 3.9 | 0)) % 4 : 0], x, y, s * 4.5, s * 4.5, Math.max(0, Math.sin(T * (1 + i % 5 * .3) + i * 2.1)) * .5 + beat * .5));
@@ -244,10 +253,9 @@ function draw() {
   for (const p of scraps) { const i = img('s' + p.k); if (!ok(i)) continue; const h = i.naturalWidth / 2; c.save(); c.globalAlpha = Math.min(1, p.t * 3); c.translate(p.x, p.y); c.rotate(p.a); c.scale(Math.cos(p.f), 1); c.drawImage(i, (p.q % 2) * h, (p.q >> 1) * h, h, h, -p.s / 2, -p.s / 2, p.s, p.s); c.restore(); }
   if (g && g.ph === 'show') { const r = g.d.r, q = farbe(g.d), z = [900, 1150, 1500, 1900][r]; c.save(); c.translate(0, ITEMY); c.rotate(T * .25); spr(RAYS[q], 0, 0, z, z, g.pop * [.25, .4, .6, .85][r]); c.restore(); spr(GLOW[q], 0, ITEMY, z * .9, z * .9, g.pop * [.2, .32, .45, .55][r]); item(g); const x = g.ix / 230; if (Math.abs(x) > .25) { c.save(); c.globalAlpha = clamp(Math.abs(x) - .2); c.translate(g.ix, ITEMY - 470); c.rotate(g.ix * .0004); c.font = '900 84px Unbounded,sans-serif'; c.textAlign = 'center'; c.shadowColor = '#000'; c.shadowBlur = 20; c.fillStyle = x > 0 ? '#fff8ee' : '#ff6a62'; c.fillText(x > 0 ? 'Behalten' : 'Umtausch', 0, 0); c.restore(); } }
   for (const t of thrown) t.art === 'tick' ? parcel(t, 0) : item(t);
-  for (const p of parts) if (p.coin) { c.save(); c.globalAlpha = 1; c.translate(p.x, p.y); c.rotate(.3); c.scale(Math.cos(p.a) || .01, 1); if (ok(IMG.muenze)) c.drawImage(IMG.muenze, -p.s * 1.500, -p.s * 1.500, p.s * 3, p.s * 3); c.restore(); } else spr(GLOW[p.r], p.x, p.y, p.s, p.s, p.t / p.T * 1.500);
   if (g && g.art === 'tick' && g.ph === 'wrapped') spr(RED, 0, 1300, 1500, 1500, .18 + .22 * Math.max(0, Math.sin(T * 12)));
-  if (flash > .01) spr(GLOW[flashC], 0, 1100, 3200, 3600, flash);
-  if (R && R.red > .01) { c.globalAlpha = R.red * .45; c.fillStyle = '#d1141e'; c.fillRect(-1000, 0, 2000, 2340); }
+  if (J) omaGross(J.t * 2.2);
+  vorne();
 }
 const demo = { k: 0, art: '', d: DING[0], st: 0, ph: 'demo', x: 0, y: 0, sx: 1, sy: 1, rot: 0, ga: 1, heat: 0 };
 function step(dt) {
@@ -258,7 +266,7 @@ function step(dt) {
   for (const p of scraps) { p.t -= dt; p.vy += 3600 * dt; p.vx *= 1 - dt * 1.600; if (p.vy > 900) p.vy = 900; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * dt; p.f += p.fw * dt; } scraps = scraps.filter(p => p.t > 0);
   if (mode === 'home') { const q = T % 3.4; demo.rot = q < .5 ? Math.sin(q * 38) * .012 * (1 - q * 2) : 0; }
   if (!R) return; if (R.hurt) { R.red = 1; R.hurt = 0; } R.red = Math.max(0, (R.red || 0) - dt * 2.600); R.shown += (R.geld - R.shown) * clamp(dt * 12); if (R.geld - R.shown < 1) R.shown = R.geld; const st = eur(R.shown); if (st !== R.txt) { const l = (R.txt || '').length; $('score').textContent = R.txt = st; if (st.length !== l) passt($('score')); }
-  if (mode !== 'play') return; const g = cur, free = R.rausch > 0;
+  if (mode === 'jagd') return jagdStep(dt); if (mode !== 'play') return; const g = cur, free = R.rausch > 0;
   if (free && g && g.ph !== 'drop') { R.rausch -= dt; if (R.rausch <= 0) { html.classList.remove('rausch'); level(); hud(); } } $('arc').style.strokeDasharray = `${free ? R.rausch / R.rMax * 100 : R.lade / 14 * 100} 100`;
   if (g) {
     if (g.ph === 'show') { if (g.pop > .8) g.show += dt; const x = drag && drag.item ? drag.dx || 0 : 0; g.ix += (x - g.ix) * clamp(dt * 26); }
@@ -273,5 +281,5 @@ addEventListener('resize', size); size(); document.fonts && document.fonts.ready
 if (!G.quests.length) fillQuests();
 (async () => {
   Ton.preload(); const L = ['muenze']; for (let k = 0; k < 9; k++) { L.push('s' + k); for (const s of k === 7 ? [0] : [0, 1, 2, 3]) L.push(`g${k}_${s}`); } for (const d of DING) L.push('i_' + d.id);
-  home(); requestAnimationFrame(loop); await loadAll(L); $('load').hidden = true; $('menu').hidden = false; passtAlle(); for (const d of DING) img('r_' + d.id);
+  home(); requestAnimationFrame(loop); await loadAll(L); $('load').hidden = true; $('menu').hidden = false; passtAlle(); for (const d of DING) img('r_' + d.id); window.jListe && jListe();
 })();

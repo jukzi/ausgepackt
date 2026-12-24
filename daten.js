@@ -27,7 +27,7 @@ const UPG = [
 ];
 // Aufträge: [Art, Text, Zielstufen, je Lauf?]
 const QUEST = [
-  ['fund', n => `Sichere ${n} Fundstücke`, [2, 6, 15]],
+  ['fund', n => `Sichere ${n} Fundstücke`, [2, 6, 15]], ['flucht', n => n > 1 ? `Entkomme Oma ${n}-mal` : 'Wirf etwas von Oma weg und entkomme ihr', [1, 3, 8]],
   ['selten', n => `Behalte ${n} seltene oder bessere Geschenke`, [5, 15, 40]], ['serie', n => `Schaffe eine Serie von ${n}`, [12, 25, 45], 1], ['rausch', n => `Löse ${n}-mal den Rausch aus`, [2, 6, 15]], ['tick', n => `Entschärfe ${n} tickende Päckchen`, [3, 8, 20]],
   ['blitz', n => `Entscheide ${n}-mal blitzschnell`, [10, 30, 80]], ['geld', n => `Verdiene ${n.toLocaleString('de')} € in einem Lauf`, [800, 2500, 7000], 1], ['oma', n => `Behalte ${n} Päckchen von Oma`, [3, 8, 20]], ['pack', n => `Packe ${n} Geschenke in einem Lauf aus`, [25, 45, 70], 1], ['episch', n => `Behalte ${n} epische oder legendäre Geschenke`, [2, 6, 15]]
 ];
