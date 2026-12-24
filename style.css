@@ -88,7 +88,7 @@ section p{margin:0;text-align:center;color:var(--dim);text-wrap:balance}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}#fx b{animation:hold .9s forwards!important}@keyframes hold{0%,95%{opacity:1}100%{opacity:0}}}
 @container(max-width:350px){#bins button{font-size:14px;gap:4px}#bins button svg{width:20px}}
 @container(min-aspect-ratio:62/100){#plate{-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}}
-#bank{margin-right:auto}
+#bank{margin-right:auto;white-space:nowrap;overflow:hidden}#home header{gap:8px}
 .wie{background:#43231b;border-radius:22px;padding:14px 18px;font-size:17px}
 .fakt{display:flex;align-items:center;gap:12px;background:#1f3a35;border-radius:22px;padding:10px 16px 10px 8px;text-align:start;font-size:16px;line-height:1.350;flex:none}.fakt img{width:84px;height:84px;flex:none}.fakt b{display:block;font-weight:900;font-size:16px}
 #fak{list-style:none;margin:0;padding:0;display:grid;gap:8px}#fak li{background:#1f3a35;border-radius:18px;padding:13px 16px;font-size:17px;line-height:1.450}
@@ -96,3 +96,9 @@ section p{margin:0;text-align:center;color:var(--dim);text-wrap:balance}
 #grid button{overflow-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
 #again{position:sticky;bottom:0;z-index:1}
 .ic{flex:none}
+.zeig{display:flex;align-items:center;gap:10px;background:#43231b;border-radius:22px;padding:6px 14px;min-height:96px;overflow:hidden;flex:none}.zeig div{flex:1}.zeig b{display:block;font-weight:900;font-size:18px;line-height:1.200}.zeig span{font-size:15px;line-height:1.300;color:var(--dim)}
+.zeig img{width:84px;height:84px;object-fit:contain;flex:none}.auf img{animation:auf 1.600s infinite}.re img{animation:re 1.900s infinite}.li img{animation:li 1.900s .5s infinite}
+@keyframes auf{0%,50%,100%{transform:none}10%,30%{transform:rotate(-5deg) scale(1.050)}20%,40%{transform:rotate(5deg) scale(1.050)}}
+@keyframes re{0%,35%{transform:none;opacity:1}75%{transform:translateX(70px) rotate(14deg);opacity:0}76%{transform:none;opacity:0}100%{opacity:1}}
+@keyframes li{0%,35%{transform:none;opacity:1}75%{transform:translateX(-70px) rotate(-14deg);opacity:0}76%{transform:none;opacity:0}100%{opacity:1}}
+#aGo{position:sticky;bottom:0;z-index:1}

@@ -150,7 +150,7 @@ function hot(x) { $('yes').classList.toggle('hot', x > .5); $('no').classList.to
 let sheetFrom = 'home';
 // Verkleinert einzeilige Schrift, bis sie in ihre Box passt. Schrittweise, weil die iOS-App bei großer Systemschrift jede gesetzte Größe noch einmal vergrößert
 function passt(e) { e.style.fontSize = ''; let f = parseFloat(getComputedStyle(e).fontSize); for (let i = 0; i < 12 && e.clientWidth && e.scrollWidth > e.clientWidth; i++) e.style.fontSize = (f *= Math.min(.95, e.clientWidth / e.scrollWidth)) + 'px'; }
-const passtAlle = () => document.querySelectorAll('#score,#rec,#eS,#bins button,nav b,.big b').forEach(passt);
+const passtAlle = () => document.querySelectorAll('#score,#rec,#eS,#bank,#bins button,nav b,.big b').forEach(passt);
 // Schutz vor Fehltippern: neue Buttons reagieren erst nach einer Pause und erst, wenn das schnelle Tippen aufgehört hat
 let zu = null, zuBis = 0, zuTipp = false;
 function sperre(e, ms) { if (zu) zu.classList.remove('zu'); zu = e; zuBis = performance.now() + ms; e.classList.toggle('zu', ms > 500); offen(); }
@@ -159,7 +159,7 @@ addEventListener('pointerdown', () => { offen(); zuTipp = !!zu; if (zu) zuBis = 
 addEventListener('click', e => { if (e.isTrusted && (zu || zuTipp) && e.target.closest('section')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 function screen(id, ruhig) { const neu = id && $(id).hidden; for (const s of document.querySelectorAll('section')) s.hidden = s.id !== id; $('hud').hidden = !['play', 'perks', 'pause', 'wait', 'over'].includes(mode) || id === 'end'; if (id) { $('msg').classList.remove('on'); $('card').classList.remove('on'); } if (neu) sperre($(id), ruhig ? 1000 : 300); passtAlle(); }
 function home() {
-  mode = 'home'; R = null; cur = null; thrown = []; drag = null; html.classList.remove('rausch', 'low'); fillQuests(); Ton.scene(true); screen('home'); $('bank').textContent = eur(G.geld); $('best').textContent = G.best ? `Rekord ${eur(G.best)}` : 'Wie viel Bescherung schaffst du?';
+  mode = 'home'; R = null; cur = null; thrown = []; drag = null; html.classList.remove('rausch', 'low'); fillQuests(); Ton.scene(true); screen('home'); $('bank').textContent = eur(G.geld); passt($('bank')); $('best').textContent = G.best ? `Rekord ${eur(G.best)}` : 'Wie viel Bescherung schaffst du?';
   const t = G.tag, da = t.d === day(), n = da ? t.serie : t.d === day(-1) ? t.serie + 1 : 1; $('daily').textContent = da ? `Tageslauf, heute ${eur(t.best)}. Tag ${t.serie} in Folge` : `Tageslauf, Tag ${n}: ${eur(200 * Math.min(7, n))} Bonus`; $('daily').classList.toggle('lit', !da && G.laeufe > 0);
   const can = UPG.filter(u => up(u.id) < u.max && price(u) <= G.geld).length, nw = Object.keys(G.neu).length; $('nA').textContent = nw ? `${nw} neu` : `${Object.keys(G.dinge).length} von ${DING.length}`; const fn = Object.keys(G.fneu).length; $('nF').textContent = fn ? `${fn} neu` : `${alleFrei()} von ${FAKTEN} Fakten`; $('nS').textContent = can ? `${can} möglich` : 'Verbessern'; $('nQ').textContent = `${G.quests.length} offen`; for (const [k, v] of [['kammer', fn], ['album', nw], ['shop', can]]) document.querySelector(`nav [data-go=${k}]`).classList.toggle('lit', !!v);
 }
@@ -188,7 +188,12 @@ document.addEventListener('click', e => {
   if (b.dataset.d) { const d = byId[b.dataset.d], n = G.dinge[d.id] || 0, D = $('det'); Ton.fx('klick'); if (!n) return; D.hidden = false; D.innerHTML = `<img src="img/i_${d.id}.webp" alt=""><b>${d.n}</b><span>${d.t}</span><br>${d.gut ? RAR[d.r] : d.f ? 'Fälschung' : 'Unnütz'}, ${n}-mal gefunden`; $('sheet').scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); }
 });
 const tap = (i, f) => $(i).addEventListener('click', f);
-tap('play', () => start()); tap('daily', () => start(true)); tap('again', () => start()); tap('toHome', home); tap('shX', () => { if (zurueck) sheet(zurueck); else if (sheetFrom === 'end') { const can = UPG.some(u => up(u.id) < u.max && price(u) <= G.geld); $('eShop').textContent = `${eur(G.geld)} in der Kasse`; $('eShop').classList.toggle('lit', can); screen('end'); } else home(); });
+// Anleitung: vor dem allerersten Lauf von selbst, später über das Fragezeichen
+let nachAnl = null;
+function anleitung(dann) { nachAnl = dann; $('aGo').firstChild.textContent = dann ? 'Los geht’s' : 'Alles klar'; screen('anl'); $('anl').scrollTop = 0; }
+const los = daily => G.laeufe || G.seen.anl ? start(daily) : anleitung(() => start(daily));
+tap('hilfe', () => anleitung()); tap('aGo', () => { G.seen.anl = 1; save(); nachAnl ? nachAnl() : home(); });
+tap('play', () => los()); tap('daily', () => los(true)); tap('again', () => start()); tap('toHome', home); tap('shX', () => { if (zurueck) sheet(zurueck); else if (sheetFrom === 'end') { const can = UPG.some(u => up(u.id) < u.max && price(u) <= G.geld); $('eShop').textContent = `${eur(G.geld)} in der Kasse`; $('eShop').classList.toggle('lit', can); screen('end'); } else home(); });
 function pause() { if (mode !== 'play') return; mode = 'pause'; drag = null; screen('pause'); Ton.sleep(); } tap('pauseB', pause); tap('res', () => { mode = 'play'; screen(''); if (cur && cur.ph === 'show') $('card').classList.add('on'); }); tap('quit', () => { mode = 'over'; finish(true); });
 tap('yes', () => sort(1)); tap('no', () => sort(-1)); $('snd').setAttribute('aria-pressed', Ton.on); tap('snd', () => $('snd').setAttribute('aria-pressed', Ton.toggle()));
 // Vollbild: echter Vollbildmodus, wo der Browser ihn kann; auf dem iPhone geht es nur über den Home-Bildschirm
