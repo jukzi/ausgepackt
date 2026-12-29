@@ -69,7 +69,7 @@ function next() {
   if (mode !== 'play') return; const g = cur = make();
   tween(.24, t => g.y = -1500 * (1 - t), 'in', () => { if (g.ph !== 'drop') return; g.ph = 'wrapped'; shake = Math.max(shake, .35); Ton.fx('land', { v: .8 }); tween(.28, t => { const s = Math.sin(t * PI2) * .07 * (1 - t); g.sx = 1 + s; g.sy = 1 - s; }, 'lin'); if (g.q) rip(0, -1); });
   if (g.art === 'tick') { g.snd = Ton.fx('uhr', { v: .9, len: 3.4 }); msg('Es tickt! Ungeöffnet weg damit', 1); if (!G.seen.tick) { G.seen.tick = 1; g.max = g.t = 7; } }
-  else if (g.art === 'oma') { msg('Von Oma: egal was, behalten!', 1); if (!G.seen.oma) { G.seen.oma = 1; g.max = g.t = 9; } } else if (g.art === 'gold') msg('Goldpapier!'); else msg('');
+  else if (g.art === 'oma') { msg(''); if (!G.seen.oma) { G.seen.oma = 1; g.max = g.t = 9; } } else if (g.art === 'gold') msg('Goldpapier!'); else msg('');
   hint();
 }
 function rip(dx, dy) {
@@ -86,7 +86,7 @@ function open(g) {
   tween(slow ? .5 : .1, t => { g.heat = t; if (slow) shake = Math.max(shake, t * .3); }, 'lin', () => {
     if (mode !== 'play' || cur !== g) return; Ton.fx('box', { v: .7, rate: 1.35 }); Ton.fx('glanz' + r, { v: .75 }); flash = [.25, .4, .7, 1][r]; flashC = farbe(g.d); if (r > 1) { shake = .8; buzz([20, 20, 40]); }
     dust([10, 18, 36, 70][r], 0, 1250, farbe(g.d)); g.is = .3; g.iy = 1330; tween(.16, t => { g.ga = 1 - t; g.sy = 1 - t * .25; g.sx = 1 + t * .08; }, 'lin');
-    g.ph = 'show'; g.pop = 0; tween(.36, t => { g.pop = t; g.is = .3 + .7 * t; g.iy = 1330 + (ITEMY - 1330) * t; }, 'back', () => { g.pop = 1; }); const e = $('card'); e.style.setProperty('--r', RCOL[farbe(g.d)]); e.children[0].textContent = g.d.fund ? 'Fundstück' : g.art === 'oma' ? 'Von Oma' : R.P.blick && g.d.f ? 'Fälschung!' : RAR[r]; e.children[1].textContent = g.d.n; e.children[2].textContent = g.d.t; e.classList.add('on'); hint();
+    g.ph = 'show'; g.pop = 0; tween(.36, t => { g.pop = t; g.is = .3 + .7 * t; g.iy = 1330 + (ITEMY - 1330) * t; }, 'back', () => { g.pop = 1; }); const e = $('card'); e.style.setProperty('--r', RCOL[farbe(g.d)]); e.children[0].textContent = g.d.fund ? 'Fundstück' : g.art === 'oma' ? 'Von Oma, also behalten' : R.P.blick && g.d.f ? 'Fälschung!' : RAR[r]; e.children[1].textContent = g.d.n; e.children[2].textContent = g.d.t; e.classList.add('on'); hint();
   });
 }
 const mult = () => Math.min(6, 1 + (R.serie / 5 | 0)) * (R.rausch > 0 ? 2 : 1);
@@ -94,12 +94,12 @@ function sort(dir) {
   const g = cur; if (mode !== 'play' || !g) return; if (g.ph === 'wrapped' && g.art === 'tick') { if (dir > 0) return msg('Nach links!', 1); defuse(g); return; }
   if (g.ph !== 'show') { if (g.ph === 'wrapped') $('hint').textContent = 'Erst aufreißen'; return; }
   const keep = dir > 0, d = g.d, good = g.art === 'oma' ? keep : keep === !!d.gut; $('card').classList.remove('on'); hot(0); drag = null; g.ph = 'gone'; Ton.fx('wusch', { v: .6, rate: keep ? 1.1 : .9 });
-  const x0 = g.ix, y0 = g.iy; thrown.push(g); tween(.24, t => { g.ix = x0 + dir * 1300 * t; g.iy = y0 + 160 * t * t - Math.sin(t * 3) * 60; g.ir = dir * t * .9; }, 'in', () => thrown.splice(thrown.indexOf(g), 1)); cur = null;
+  const x0 = g.ix, y0 = g.iy; thrown.push(g); tween(.24, t => { g.ix = x0 + dir * weit() * t; g.iy = y0 + 160 * t * t - Math.sin(t * 3) * 60; g.ir = dir * t * .9; }, 'in', () => thrown.splice(thrown.indexOf(g), 1)); cur = null;
   if (g.art === 'oma' && !good && R.P.leben > 0 && jagdBereit()) return jagdStart();
   if (good) right(g, keep); else wrong(keep ? `${d.n}? Behalten?` : `${d.n} war toll!`);
   after();
 }
-function defuse(g) { g.ph = 'gone'; g.snd && g.snd.stop(); hot(0); drag = null; Ton.fx('wusch', { v: .8 }); thrown.push(g); tween(.26, t => { g.x = -1400 * t; g.rot = -t * .5; }, 'in', () => thrown.splice(thrown.indexOf(g), 1)); cur = null; msg(''); right(g, false); count('tick'); after(); }
+function defuse(g) { g.ph = 'gone'; g.snd && g.snd.stop(); hot(0); drag = null; Ton.fx('wusch', { v: .8 }); thrown.push(g); tween(.26, t => { g.x = -weit() * t; g.rot = -t * .5; }, 'in', () => thrown.splice(thrown.indexOf(g), 1)); cur = null; msg(''); right(g, false); count('tick'); after(); }
 function boom() { const g = cur; if (!g) return; g.ph = 'gone'; g.snd && g.snd.stop(); cur = null; flash = 1.300; flashC = 3; shake = 1.600; Ton.fx('boom', { v: 1 }); dust(60, 0, 1350, 3); for (let i = 0; i < 14; i++) scraps.push({ k: 7, q: i % 4, x: 0, y: 1350, vx: (Math.random() - .5) * 3400, vy: -600 - Math.random() * 2200, a: i, w: (Math.random() - .5) * 20, f: i, fw: 12, s: 240, t: 1.6 }); wrong('Bumm!'); after(); }
 function right(g, keep) {
   const d = g.d, tick = g.art === 'tick', fast = !tick && g.show < .85 && g.show > 0; R.serie++; R.maxSerie = Math.max(R.maxSerie, R.serie); count('serie', R.serie, 1); count('pack', R.n, 1);
@@ -200,7 +200,8 @@ tap('hilfe', () => anleitung()); tap('aGo', () => { G.seen.anl = 1; save(); nach
 tap('play', () => los()); tap('daily', () => los(true)); tap('again', () => start()); tap('toHome', home); tap('shX', () => { if (zurueck) sheet(zurueck); else if (sheetFrom === 'end') { const can = UPG.some(u => up(u.id) < u.max && price(u) <= G.geld); $('eShop').textContent = `${eur(G.geld)} in der Kasse`; $('eShop').classList.toggle('lit', can); screen('end'); } else home(); });
 let vorPause = 'play';
 function pause() { if (mode !== 'play' && mode !== 'jagd') return; vorPause = mode; mode = 'pause'; drag = null; screen('pause'); Ton.sleep(); } tap('pauseB', pause); tap('res', () => { mode = vorPause; screen(''); if (cur && cur.ph === 'show') $('card').classList.add('on'); }); tap('quit', () => { mode = 'over'; finish(true); });
-tap('yes', () => sort(1)); tap('no', () => sort(-1)); $('snd').setAttribute('aria-pressed', Ton.on); tap('snd', () => $('snd').setAttribute('aria-pressed', Ton.toggle()));
+tap('yes', () => sort(1)); tap('no', () => sort(-1)); const TONB = document.querySelectorAll('[data-ton]'), tonZeigen = () => TONB.forEach(b => { const an = Ton.an(b.dataset.ton), s = b.querySelector('span'); b.setAttribute('aria-pressed', an); if (s) s.textContent = `${b.dataset.ton === 'musik' ? 'Musik' : 'Geräusche'} ${an ? 'an' : 'aus'}`; });
+TONB.forEach(b => b.addEventListener('click', () => { const an = Ton.schalte(b.dataset.ton); tonZeigen(); if (an && b.dataset.ton === 'fx') Ton.fx('ding', { v: .4 }); })); tonZeigen();
 // Vollbild: echter Vollbildmodus, wo der Browser ihn kann; auf dem iPhone geht es nur über den Home-Bildschirm
 const alsApp = navigator.standalone || matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches, kannVoll = document.fullscreenEnabled || document.webkitFullscreenEnabled, iPhone = /iPhone|iPod/.test(navigator.userAgent);
 $('voll').hidden = alsApp || !(kannVoll || iPhone && self === top);
@@ -220,14 +221,32 @@ addEventListener('keydown', e => { if (e.repeat) return; if (e.key === 'Escape')
 document.addEventListener('touchmove', e => { if (mode === 'play' || mode === 'jagd') e.preventDefault(); }, { passive: false });
 
 // ---------- Zeichnen ----------
-let W, H, S, D2;
-function size() { W = cv.clientWidth; H = cv.clientHeight; D2 = Math.min(devicePixelRatio || 1, 2); cv.width = W * D2; cv.height = H * D2; S = H / 2340; passtAlle(); }
+let W, H, S, D2, quer = false;
+const maus = matchMedia('(hover: hover) and (pointer: fine)').matches, weit = () => Math.max(1300, W / S / 2 + 450); // so weit fliegt etwas, bis es aus dem Bild ist
+// breit: breiter als das Hochkant-Bild, quer: eigenes Layout für Desktop und Tablet. --z vergrößert die Bedienung auf großen Bildschirmen
+function size() {
+  const a = innerWidth / innerHeight; quer = a >= 1.1; html.classList.toggle('breit', a >= .6); html.classList.toggle('quer', quer); html.style.setProperty('--z', quer ? clamp(innerHeight / 780, .85, 2.2).toFixed(3) : 1);
+  W = cv.clientWidth; H = cv.clientHeight; D2 = Math.min(devicePixelRatio || 1, 2); cv.width = W * D2; cv.height = H * D2; S = H / 2340; passtAlle();
+}
 function dust(n, x, y, r = 0) { if (calm) n = n / 4 | 0; while (n--) { const a = Math.random() * PI2, v = 200 + Math.random() * 1300; parts.push({ x: x + (Math.random() - .5) * 200, y: y + (Math.random() - .5) * 160, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 400, t: .5 + Math.random() * .7, T: 1.200, s: 14 + Math.random() * 34, r, g: 900 }); } }
 function coins(n, x) { while (n--) parts.push({ coin: 1, x: x + (Math.random() - .5) * 260, y: ITEMY + (Math.random() - .5) * 260, vx: (Math.random() - .5) * 900, vy: -300 - Math.random() * 700, t: .75 + Math.random() * .25, a: Math.random() * 6, s: 26 + Math.random() * 14 }); }
 const MOTES = Array.from({ length: 26 }, () => ({ x: Math.random() * 1200 - 600, y: Math.random() * 2000, s: 5 + Math.random() * 9, p: Math.random() * 6 }));
 function spr(i, x, y, w, h, a = 1) { if (a <= .004) return; c.globalAlpha = Math.min(1, a); c.drawImage(i, x - w / 2, y - h / 2, w, h); }
 function parcel(g, st) {
   const i = img(`g${g.k}_${st}`); if (!ok(i)) return; const w = 880, h = 1010, top = GTOP; c.save(); c.globalAlpha = g.ga; c.translate(g.x, FOOT + g.y); c.rotate(g.rot); c.scale(g.sx, g.sy); c.drawImage(i, -w / 2, top - FOOT, w, h); c.restore();
+}
+// Oma steht dabei, solange ihr Geschenk im Bild ist: erst hinter dem Päckchen, nach dem Öffnen daneben
+const O = { k: 0, x: 0, y: 0, da: false, ruf: '' };
+function omaDabei(g) {
+  const da = !!g && g.art === 'oma' && mode !== 'home' && !J, V = W / S / 2, weg = V > 1100, offen = da && g.ph === 'show', e = Math.min(1, dtBild * 9);
+  if (da !== O.da) { O.da = da; html.classList.toggle('oma', da); }
+  O.k += ((da ? 1 : 0) - O.k) * (J ? 1 : e); const i = img('oma_lieb'), zx = weg ? -Math.min(V - 420, 900) : offen ? 330 - V : 0, zy = weg ? 1720 : offen ? 1560 : 1700; if (da && O.k < .05) { O.x = zx; O.y = zy; }
+  if (da) { O.x += (zx - O.x) * e; O.y += (zy - O.y) * e; }
+  const h = 1200, w = h * .8, b = $('blase'), ruf = da && O.k > .5 && (weg || !offen) ? 'Von mir! Immer behalten!' : '';
+  if (ruf !== O.ruf) { O.ruf = ruf; if (ruf) b.textContent = ruf; b.classList.toggle('on', !!ruf); }
+  if (ruf) { b.style.left = 50 + O.x * S / W * 100 + '%'; b.style.top = (O.y - h * .93) / 23.4 + '%'; }
+  if (O.k < .01 || !ok(i)) return; const f = [0, 1, 2, 3, 4, 3, 2, 1][(T * 9 | 0) % 8], q = i.naturalWidth / 5, y = O.y + (1 - O.k) * 260 - Math.abs(Math.sin(T * 5)) * 14 * (calm ? 0 : 1);
+  c.save(); c.globalAlpha = clamp(O.k * 1.3); c.drawImage(i, (calm ? 2 : f) * q, 0, q, i.naturalHeight, O.x - w / 2, y - h, w, h); c.restore();
 }
 const GTOP = .42598 * 2340;
 function item(g) {
@@ -237,8 +256,8 @@ function item(g) {
 // Was über allem liegt: Funken, Münzen, Blitz, roter Rand
 function vorne() {
   for (const p of parts) if (p.coin) { c.save(); c.globalAlpha = 1; c.translate(p.x, p.y); c.rotate(.3); c.scale(Math.cos(p.a) || .01, 1); if (ok(IMG.muenze)) c.drawImage(IMG.muenze, -p.s * 1.500, -p.s * 1.500, p.s * 3, p.s * 3); c.restore(); } else spr(GLOW[p.r], p.x, p.y, p.s, p.s, p.t / p.T * 1.500);
-  if (flash > .01) spr(GLOW[flashC], 0, 1100, 3200, 3600, flash);
-  if (R && R.red > .01) { c.globalAlpha = R.red * .45; c.fillStyle = '#d1141e'; c.fillRect(-1000, 0, 2000, 2340); }
+  if (flash > .01) spr(GLOW[flashC], 0, 1100, Math.max(3200, W / S * 1.7), 3600, flash);
+  if (R && R.red > .01) { c.globalAlpha = R.red * .45; c.fillStyle = '#d1141e'; c.fillRect(-W / S, 0, 2 * W / S, 2340); }
 }
 function draw() {
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, cv.width, cv.height); const q = calm ? 0 : shake * shake * 26, k = S * D2; c.setTransform(k, 0, 0, k, cv.width / 2 + (Math.random() - .5) * q * k * 2, (Math.random() - .5) * q * k * 2);
@@ -247,11 +266,12 @@ function draw() {
   const ra = R && R.rausch > 0 ? 1 : 0, beat = ra ? .5 + .5 * Math.cos(T * PI2 * 118 / 60) : 0;
   LICHT.forEach(([x, y, s], i) => spr(GLOW[ra ? (i + (T * 3.9 | 0)) % 4 : 0], x, y, s * 4.5, s * 4.5, Math.max(0, Math.sin(T * (1 + i % 5 * .3) + i * 2.1)) * .5 + beat * .5));
   KERZE.forEach(([x, y], i) => { const f = .3 + .09 * Math.sin(T * 9 + i * 3) + .07 * Math.sin(T * 23 + i); spr(FLAME, x, y, 520, 520, f); });
+  if (W / S > 2000) { for (const [x, y] of KERZE_BREIT) spr(FLAME, x, y, 520, 520, .3 + .09 * Math.sin(T * 9 + x) + .07 * Math.sin(T * 23 + y)); spr(FLAME, 1250, 1210, 1100, 900, .22 + .06 * Math.sin(T * 7) + .05 * Math.sin(T * 17)); } // Kerzen und Kamin im breiten Bild
   for (const m of MOTES) spr(GLOW[0], m.x + Math.sin(T * .3 + m.p) * 60, 2000 - (T * 22 + m.y) % 2000, m.s, m.s, .25 + .2 * Math.sin(T + m.p));
   if (ra) spr(GLOW[3], 0, 1000, 2600, 2900, .1 + beat * .1);
   const g = cur || (mode === 'home' ? demo : null), sh = g && (g.ph === 'show' || g.ph === 'opening');
   if (R) { const a = sh && g.ph === 'show' ? g.pop : 0; R.dim = (R.dim || 0) + (a - (R.dim || 0)) * .3; if (R.dim > .01) { spr(DARK, 0, ITEMY, 2300, 2300, R.dim * .72); } }
-  if (g && g.ga > 0) parcel(g, g.st);
+  omaDabei(g); if (g && g.ga > 0) parcel(g, g.st);
   if (g && g.heat > 0 && g.ga > 0) { spr(GLOW[farbe(g.d)], 0, 1330, 900 + g.heat * 700, 900 + g.heat * 500, g.heat * .85 * g.ga); }
   for (const p of scraps) { const i = img('s' + p.k); if (!ok(i)) continue; const h = i.naturalWidth / 2; c.save(); c.globalAlpha = Math.min(1, p.t * 3); c.translate(p.x, p.y); c.rotate(p.a); c.scale(Math.cos(p.f), 1); c.drawImage(i, (p.q % 2) * h, (p.q >> 1) * h, h, h, -p.s / 2, -p.s / 2, p.s, p.s); c.restore(); }
   if (g && g.ph === 'show') { const r = g.d.r, q = farbe(g.d), z = [900, 1150, 1500, 1900][r]; c.save(); c.translate(0, ITEMY); c.rotate(T * .25); spr(RAYS[q], 0, 0, z, z, g.pop * [.25, .4, .6, .85][r]); c.restore(); spr(GLOW[q], 0, ITEMY, z * .9, z * .9, g.pop * [.2, .32, .45, .55][r]); item(g); const x = g.ix / 230; if (Math.abs(x) > .25) { c.save(); c.globalAlpha = clamp(Math.abs(x) - .2); c.translate(g.ix, ITEMY - 470); c.rotate(g.ix * .0004); c.font = '900 84px Unbounded,sans-serif'; c.textAlign = 'center'; c.shadowColor = '#000'; c.shadowBlur = 20; c.fillStyle = x > 0 ? '#fff8ee' : '#ff6a62'; c.fillText(x > 0 ? 'Behalten' : 'Umtausch', 0, 0); c.restore(); } }
@@ -278,11 +298,11 @@ function step(dt) {
     const f = free && g.art !== 'tick' ? R.rausch / R.rMax : clamp(g.t / g.max); $('time').firstChild.style.transform = `scaleX(${f})`; html.classList.toggle('low', f < .3 && !free);
   }
 }
-let lt = 0;
-function loop(t) { if (window.__stop) return; requestAnimationFrame(loop); const dt = Math.min(.05, Math.max(0, (t - lt) / 1000)); lt = t; if (document.hidden) return; step(dt); draw(); }
+let lt = 0, dtBild = 0;
+function loop(t) { if (window.__stop) return; requestAnimationFrame(loop); const dt = Math.min(.05, Math.max(0, (t - lt) / 1000)); lt = t; dtBild = dt; if (document.hidden) return; step(dt); draw(); }
 addEventListener('resize', size); size(); document.fonts && document.fonts.ready.then(size); document.fonts && document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', size);
 if (!G.quests.length) fillQuests();
 (async () => {
-  Ton.preload(); const L = ['muenze']; for (let k = 0; k < 9; k++) { L.push('s' + k); for (const s of k === 7 ? [0] : [0, 1, 2, 3]) L.push(`g${k}_${s}`); } for (const d of DING) L.push('i_' + d.id);
+  Ton.preload(); const L = ['muenze', 'oma_lieb']; for (let k = 0; k < 9; k++) { L.push('s' + k); for (const s of k === 7 ? [0] : [0, 1, 2, 3]) L.push(`g${k}_${s}`); } for (const d of DING) L.push('i_' + d.id);
   home(); requestAnimationFrame(loop); await loadAll(L); $('load').hidden = true; $('menu').hidden = false; passtAlle(); for (const d of DING) img('r_' + d.id); window.jListe && jListe();
 })();

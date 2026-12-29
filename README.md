@@ -1,6 +1,6 @@
 # Ausgepackt
 
-Ein Weihnachtsspiel fürs Handy: Geschenke aufreißen, Tolles nach rechts behalten, Unnützes nach links umtauschen.
+Ein Weihnachtsspiel für Handy und Computer: Geschenke aufreißen, Tolles nach rechts behalten, Unnützes nach links umtauschen.
 
 **Spielen:** https://jukzi.github.io/ausgepackt/
 
@@ -8,6 +8,10 @@ Ein Weihnachtsspiel fürs Handy: Geschenke aufreißen, Tolles nach rechts behalt
 
 - **iPhone:** Seite öffnen, „Teilen“ und „Zum Home-Bildschirm“ wählen, dann über das neue Symbol starten.
 - **Android und Computer:** Knopf mit den vier Ecken auf der Startseite.
+
+## Am Computer
+
+Im Querformat füllt das Bild das ganze Fenster. Aufreißen mit Mausklick oder Leertaste, sortieren mit den Pfeiltasten oder den Knöpfen. Musik und Geräusche lassen sich oben rechts und in der Pause getrennt ausschalten.
 
 ## Omas Verfolgungsjagd
 

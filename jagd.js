@@ -1,9 +1,9 @@
 // Omas Verfolgungsjagd: Wer ein Päckchen von Oma wegwirft, flüchtet durch den Hausflur.
 // Einheiten sind Meter, die Kamera steht wie beim Rendern (blender/jagd.py): 2,9 m hoch, Brennweite 1080, Horizont bei 820
 const FLUR = 20, JB = Object.fromEntries([['pakete', [1.2, 1, -.1]], ['katze', [1, .8, -.12]], ['turm', [1.2, 2.4, -.15]], ['uhr', [1.2, 2.6, -.15]], ['baum', [1.3, 2.4, -.1]], ['rolle', [3.9, .8, -.12]], ['leine', [4.1, 1.5, .9]]]);
-const JNAMEN = ['j_kind', 'j_omav', 'j_omah', 'j_omagross', ...Object.keys(JB).map(n => 'j_' + n)], JFLUR = Array.from({ length: FLUR }, (_, i) => 'j_flur' + i);
-const flurBild = s => (s % 4) / .20952 | 0; // die Bilder liegen 0,2095 m auseinander, nach 4 m wiederholt sich der Flur
-function jListe() { return [...JNAMEN.map(n => img(n)), ...JFLUR.map(n => img(n, 'jpg'))]; }
+const JNAMEN = ['j_kind', 'j_omav', 'j_omah', 'j_omagross', ...Object.keys(JB).map(n => 'j_' + n)], JFLUR = ['j_flur', 'j_breit'].map(n => Array.from({ length: FLUR }, (_, i) => n + i)); // hochkant und Querformat
+const jBreit = () => innerWidth / innerHeight >= .8, flurBild = s => Math.min(FLUR - 1, (s % 4) / (jBreit() ? .2 : .20952) | 0); // Abstand der Bilder in Metern, nach 4 m wiederholt sich der Flur
+function jListe() { return [...JNAMEN.map(n => img(n)), ...JFLUR[+jBreit()].map(n => img(n, 'jpg'))]; }
 const ZIEL = 170, VORN = 3, NIEDRIG = ['pakete', 'katze'], HOCH = ['turm', 'uhr', 'baum'];
 const jagdBereit = () => jListe().every(ok), wahl = a => a[Math.random() * a.length | 0];
 
@@ -46,7 +46,7 @@ function jagdStep(dt) {
   J.abstand += ((J.treffer ? 1.2 : 3.4) - J.abstand) * clamp(dt * (J.treffer ? 5 : .9));
   for (const o of J.dinge) {
     if (o.weg || o.s - vorher < -.4) continue; const d = o.s - J.s; if (d > 16) break;
-    if (J.neu && d < 9 && o.k !== 'muenze') { const a = o.k === 'rolle' ? 'hoch' : o.k === 'leine' ? 'runter' : o.l === J.spur ? 'seite' : ''; if (a && !J.gezeigt[a]) { J.gezeigt[a] = 1; J.hinweis = o; $('hint').textContent = { hoch: 'Nach oben wischen: springen', runter: 'Nach unten wischen: ducken', seite: 'Zur Seite wischen: ausweichen' }[a]; } }
+    if (J.neu && d < 9 && o.k !== 'muenze') { const a = o.k === 'rolle' ? 'hoch' : o.k === 'leine' ? 'runter' : o.l === J.spur ? 'seite' : ''; if (a && !J.gezeigt[a]) { J.gezeigt[a] = 1; J.hinweis = o; $('hint').textContent = (maus ? { hoch: 'Pfeil nach oben: springen', runter: 'Pfeil nach unten: ducken', seite: 'Pfeil zur Seite: ausweichen' } : { hoch: 'Nach oben wischen: springen', runter: 'Nach unten wischen: ducken', seite: 'Zur Seite wischen: ausweichen' })[a]; } }
     if (d > .3) continue; if (J.hinweis === o) { J.hinweis = null; $('hint').textContent = ''; }
     if (o.k === 'muenze') { if (Math.abs(o.l - J.x) < .5 && Math.abs(o.z - J.z - .55) < .75) { o.weg = 1; J.muenzen++; Ton.fx('muenze', { v: .3, semi: J.muenzen % 8 }); } continue; }
     if (J.schutz > 0 || !o.breit && Math.abs(o.l - J.x) > .6) continue;
@@ -77,22 +77,23 @@ function jding(o) {
   const b = JB[o.k]; if (o.k !== 'leine') schatten(o.l, d, o.breit ? 3.3 : .9); jbild(img('j_' + o.k), 0, 1, o.l, 0, d, ...b, a);
 }
 function jagdDraw() {
-  const s = J.s; c.globalAlpha = 1; c.fillStyle = '#120a06'; c.fillRect(-1500, -100, 3000, 2600);
-  const fl = img('j_flur' + flurBild(s), 'jpg'); if (ok(fl)) c.drawImage(fl, -700, 0, 1400, 2340);
+  const s = J.s, b = jBreit(), k = b ? 1.56 : Math.max(1, W / S / 1400); c.save(); c.scale(k, k); c.translate(0, b ? -480 : 1500 / k - 1500); // im Querformat rückt die Kamera näher heran
+  c.globalAlpha = 1; c.fillStyle = '#120a06'; c.fillRect(-4000, -900, 8000, 4500);
+  const fl = img(JFLUR[+b][flurBild(s)], 'jpg'); if (ok(fl)) b ? c.drawImage(fl, -1500, 480, 3000, 1500) : c.drawImage(fl, -700, 0, 1400, 2340);
   const rest = ZIEL - s; if (rest < 30) spr(GLOW[3], 0, 820, 700 + (30 - rest) * 130, 700 + (30 - rest) * 130, clamp((30 - rest) / 24)); // die offene Haustür
   for (let i = J.dinge.length; i--;) if (J.dinge[i].s >= s) jding(J.dinge[i]);
   schatten(J.x, VORN, .6 - J.z * .2); const lauf = J.ph === 'gefasst' ? 10 : J.stolper > 0 ? 10 : J.z > .02 ? 8 : J.duck > 0 ? 9 : (s / 2.5 * 8 | 0) % 8; if (!(J.schutz > 0 && J.stolper <= 0 && T * 12 % 2 < 1)) jbild(img('j_kind'), lauf, 11, J.x, J.z, VORN, 1.7, 2.4, -.45);
   for (let i = J.dinge.length; i--;) if (J.dinge[i].s < s && J.dinge[i].s > s - 3) jding(J.dinge[i]);
   const od = VORN - J.abstand, of = ((s / 2.2 + .3) * 8 | 0) % 8; if (od > .7) jbild(img('j_omah'), of, 8, J.x * .75 + .3, 0, od, 1.7, 2.4, -.45, clamp((od - .7) / .4));
-  spiegel(of); if (J.ph === 'gefasst') omaGross(J.t * 3);
+  c.restore(); spiegel(of); if (J.ph === 'gefasst') omaGross(J.t * 3);
 }
 // Rückspiegel: zeigt Omas Gesicht und wie nah sie ist
 function spiegel(f) {
-  const x = W / S / 2 - 185, y = 470, r = 140, i = img('j_omav'), h = 235 + 330 * clamp((3.4 - J.abstand) / 2.2), b = i.naturalWidth / 8, w = h * 1.7 / 2.4; c.save(); c.globalAlpha = 1; c.beginPath(); c.arc(x, y, r, 0, PI2); c.save(); c.shadowColor = '#000'; c.shadowBlur = 24; c.fillStyle = '#1d2a20'; c.fill(); c.restore(); c.clip();
-  const fl = img('j_flur' + (FLUR - 1 - flurBild(J.s)), 'jpg'); if (ok(fl)) c.drawImage(fl, x - 260, y - 330, 520, 870); if (ok(i)) c.drawImage(i, f * b, 0, b, i.naturalHeight, x - w / 2, y + 110 - h * .8 + (h - 235) * .45, w, h); c.restore();
+  const x = Math.min(W / S / 2 - 185, 1300), y = 470, r = 140, i = img('j_omav'), h = 235 + 330 * clamp((3.4 - J.abstand) / 2.2), b = i.naturalWidth / 8, w = h * 1.7 / 2.4; c.save(); c.globalAlpha = 1; c.beginPath(); c.arc(x, y, r, 0, PI2); c.save(); c.shadowColor = '#000'; c.shadowBlur = 24; c.fillStyle = '#1d2a20'; c.fill(); c.restore(); c.clip();
+  const br = jBreit(), fl = img(JFLUR[+br][FLUR - 1 - flurBild(J.s)], 'jpg'); if (ok(fl)) br ? c.drawImage(fl, x - 557, y - 152, 1114, 557) : c.drawImage(fl, x - 260, y - 330, 520, 870); if (ok(i)) c.drawImage(i, f * b, 0, b, i.naturalHeight, x - w / 2, y + 110 - h * .8 + (h - 235) * .45, w, h); c.restore();
   c.lineWidth = 14; c.strokeStyle = J.treffer && T * 6 % 2 < 1 ? '#ff4a4a' : '#d9a441'; c.beginPath(); c.arc(x, y, r, 0, PI2); c.stroke();
 }
-function omaGross(t) { const i = img('j_omagross'); if (!ok(i)) return; const k = clamp(t), h = 2150, w = h * i.naturalWidth / i.naturalHeight, r = Math.sin(T * 22) * .02 * (calm ? 0 : 1); spr(DARK, 0, 1300, 3200, 3400, k * .9); c.save(); c.globalAlpha = 1; c.translate(120, 2900 - 2250 * E.back(k) + h / 2); c.rotate(r); c.drawImage(i, -w / 2, -h / 2, w, h); c.restore(); }
+function omaGross(t) { const i = img('j_omagross'); if (!ok(i)) return; const k = clamp(t), h = 2150, w = h * i.naturalWidth / i.naturalHeight, r = Math.sin(T * 22) * .02 * (calm ? 0 : 1); spr(DARK, 0, 1300, Math.max(3200, W / S * 1.7), 3400, k * .9); c.save(); c.globalAlpha = 1; c.translate(120, 2900 - 2250 * E.back(k) + h / 2); c.rotate(r); c.drawImage(i, -w / 2, -h / 2, w, h); c.restore(); }
 
 // ---------- Steuerung ----------
 let jz = null;
