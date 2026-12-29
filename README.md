@@ -13,6 +13,10 @@ Ein Weihnachtsspiel für Handy und Computer: Geschenke aufreißen, Tolles nach r
 
 Im Querformat füllt das Bild das ganze Fenster. Aufreißen mit Mausklick oder Leertaste, sortieren mit den Pfeiltasten oder den Knöpfen. Musik und Geräusche lassen sich oben rechts und in der Pause getrennt ausschalten.
 
+## Gegenstände
+
+303 verschiedene Dinge stecken in den Päckchen. Jeder Lauf packt aus einer eigenen Kiste mit gut 60 davon aus, deshalb müssen nie alle Bilder auf einmal geladen werden. Der Tageslauf hat für alle dieselbe Kiste.
+
 ## Omas Verfolgungsjagd
 
 Wer ein Päckchen von Oma wegwirft, muss durch den Hausflur flüchten: zur Seite wischen zum Ausweichen, nach oben zum Springen, nach unten zum Ducken. Am Computer gehen die Pfeiltasten.
